@@ -1,0 +1,41 @@
+module gis.review
+import gis.feedback
+import gis.network
+import gis.wire
+import gis.patterns
+import ml.output
+import transformer.model
+
+pub fn run(g: *network.Graph, r: *wire.Reader, candidate: bool) {
+    site := wire.number(r)
+    wire.finish(r)
+    wire.ensure(r,u64(site) < g.sites.len,"unknown review site")
+    weights: model.Parameters
+    if candidate { wire.check(feedback.load(&weights),"missing or invalid splices-v4.bin") }
+    else { wire.check(patterns.load(&weights),"missing or invalid splices-v3.bin, run make gis-train") }
+    scored := 0
+    skipped := 0
+    for end in 0..i32(g.kind.len) {
+        if g.kind[end] != 1 or network.site(g,end) != site { continue }
+        features := patterns.observe(g,end)
+        if features.support < 3 {
+            skipped += 1
+            continue
+        }
+        scored += 1
+        score := patterns.score(&weights,&features)
+        if score < 0.9f32 { continue }
+        output.write("R ")
+        output.integer(end)
+        output.write(" ")
+        output.integer(g.mate[end])
+        output.write(" ")
+        output.decimal(f64(score))
+        output.write("\n")
+    }
+    output.write("S ")
+    output.integer(scored)
+    output.write(" ")
+    output.integer(skipped)
+    output.write("\n")
+}

@@ -1,0 +1,6 @@
+id,customer,source,section,fiber,destination,last_section,last_fiber
+TRUNK-A,Org-A,CA,T1a,501,CB,T1b,501
+TRUNK-B,Org-B,CA,T1a,15,CB,T1b,15
+SOUTH,Org-C,CA,B1a,1,CB,B1b,12
+PON-1,Home-1,CC,F1,49,U1,D1,1
+PON-2,Home-2,CC,F1,49,U2,D2,1

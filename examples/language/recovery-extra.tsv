@@ -1,0 +1,20 @@
+optimize	en	allocation	Optimize recovery after the trench TR01 outage.
+optimize	en	allocation	Please optimize the recovery plan when P1 and P2 fail together.
+optimize	en	resilience	How would you optimize backup routes if cable T1 went offline?
+optimize	en	trunk-plans	Can we maximize service recovery for a cut on K1 with separate trenches?
+optimize	en	trunk-plans	Find the optimal plan for restoration after a fault in trench TR20.
+optimize	en	allocation	Optimize restoration across all services when TR01 fails.
+optimize	en	resilience	Calculate a global recovery plan when T1 and B1 break simultaneously.
+optimize	en	trunk-plans	Maximise the number of services restored after the failure of K2.
+optimize	en	allocation	How can we optimise backups across the network after losing P1?
+optimize	en	resilience	Optimize the recovery of our services in case trench TR01 fails.
+optimize	en	trunk-plans	Show me the best global backup plan if cable K1 breaks.
+optimize	en	allocation	Optimize the backup assignments after a break on section P2a.
+optimize	en	trunk-plans	Give us the optimal recovery plan for K2 with different trenches.
+optimize	en	resilience	What is the optimal recovery plan following damage to T1?
+optimize	latn	allocation	Optimizuj rezervne trase nakon prekida u rovu TR01.
+optimize	latn	trunk-plans	Pronađi optimalne rezervne trase posle kvara na kablu K1.
+optimize	cyrl	resilience	Оптимизуј опоравак после квара на деоници T1a.
+optimize	cyrl	allocation	Прикажи оптимални план опоравка ако истовремено пукну P1 и P2.
+optimize	mixed	trunk-plans	Optimize recovery za slučaj prekida na K1.
+optimize	mixed	resilience	Optimizuj backup routes when T1 breaks.

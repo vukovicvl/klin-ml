@@ -1,0 +1,24 @@
+import ports.checkpoint
+import transformer.model
+import ml.tensor
+import std.io
+
+// Run inside the isolated test directory created by the test harness.
+fn main() -> i32 {
+    original: model.Parameters
+    loaded: model.Parameters
+    if checkpoint.load(&loaded) { return 1 }
+    model.initialize(&original,132u32)
+    if not checkpoint.save(&original) { return 2 }
+    loaded.values[0] = 101.0f32
+    if checkpoint.save(&loaded) { return 3 }
+    if not checkpoint.load(&loaded) { return 4 }
+    for i in 0..original.values.len {
+        if loaded.values[i] != original.values[i] { return 5 }
+    }
+    infinity := 0x7f800000u32
+    loaded.values[0] = (*f32(&infinity)).*
+    if tensor.finite(loaded.values[0]) or checkpoint.save(&loaded) { return 6 }
+    io.print("PASS weight round trip and rejection of invalid values\n") else return 7
+    return 0
+}

@@ -1,0 +1,75 @@
+module ml.attention
+import ml.tensor
+
+extern "c" fn sqrtf(x: f32) -> f32
+
+pub struct Projections {
+    query: []f32
+    key: []f32
+    value: []f32
+}
+
+fn validate(input: Projections, steps: i32, heads: i32, weights: []f32, output: []f32) -> i32 {
+    tensor.require(steps > 0 and heads > 0 and output.len > 0 and output.len <= 2147483647)
+    tensor.require(input.query.len == output.len and input.key.len == output.len and input.value.len == output.len)
+    tensor.require(output.len % (u64(steps)*u64(heads)) == 0)
+    tensor.require(weights.len <= 2147483647 and weights.len == u64(steps)*u64(steps)*u64(heads))
+    return i32(output.len)/steps
+}
+
+// Features are packed as [step,head,channel], probabilities as [head,step,source].
+pub fn forward(input: Projections, steps: i32, heads: i32, weights: []f32, output: []f32) {
+    width := validate(input,steps,heads,weights,output)
+    channels := width/heads
+    scale := 1.0f32/sqrtf(f32(channels))
+    for head in 0..heads {
+        for i in 0..steps {
+            offset := (head*steps+i)*steps
+            base := i*width + head*channels
+            for j in 0..i+1 {
+                other := j*width + head*channels
+                score := 0.0f32
+                for k in 0..channels { score += input.query[base+k]*input.key[other+k] }
+                weights[offset+j] = score*scale
+            }
+            _ = tensor.softmax(weights[offset..offset+i+1])
+            for j in i+1..steps { weights[offset+j] = 0.0f32 }
+            for k in 0..channels {
+                sum := 0.0f32
+                for j in 0..i+1 { sum += weights[offset+j]*input.value[j*width+head*channels+k] }
+                output[base+k] = sum
+            }
+        }
+    }
+}
+
+// The softmax correction is dot(dy, output), shared by all sources in a row.
+pub fn backward(input: Projections, steps: i32, heads: i32, weights: []f32, output: []f32, dy: []f32, gradient: Projections) {
+    width := validate(input,steps,heads,weights,output)
+    _ = validate(gradient,steps,heads,weights,dy)
+    tensor.require(dy.len == output.len)
+    channels := width/heads
+    scale := 1.0f32/sqrtf(f32(channels))
+    for head in 0..heads {
+        for i in 0..steps {
+            offset := (head*steps+i)*steps
+            base := i*width + head*channels
+            correction := 0.0f32
+            for k in 0..channels { correction += dy[base+k]*output[base+k] }
+            for j in 0..i+1 {
+                other := j*width + head*channels
+                probability := weights[offset+j]
+                delta := 0.0f32
+                for k in 0..channels {
+                    gradient.value[other+k] += probability*dy[base+k]
+                    delta += dy[base+k]*input.value[other+k]
+                }
+                score := probability*(delta-correction)*scale
+                for k in 0..channels {
+                    gradient.query[base+k] += score*input.key[other+k]
+                    gradient.key[other+k] += score*input.query[base+k]
+                }
+            }
+        }
+    }
+}

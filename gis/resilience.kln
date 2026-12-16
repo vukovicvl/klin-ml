@@ -1,0 +1,172 @@
+module gis.resilience
+import gis.network
+import gis.wire
+import ml.output
+import std.arena
+import std.fmt
+
+// The focus filters explanation statistics only. All paths compete for the
+// same backup as in mode 6, including paths outside the requested scope.
+struct Evidence {
+    scope: i32
+    section: i32
+    fiber: i32
+    counts: [10]i32
+    example: [8]i32
+    shortest: i64
+}
+
+// Risk masks on a section: 1 shared with primary, 2 incomplete inventory,
+// 4 failed. Per-strand state is the same in both traversal directions.
+pub struct Plan {
+    risk: []i32
+    state: []i32
+    best: []i32
+    counts: []i32
+    length: i64
+    steps: i32
+    planning: bool
+    evidence: Evidence
+}
+
+pub fn read(memory: *arena.Arena, g: *network.Graph, r: *wire.Reader, planning: bool) -> Plan {
+    size := i32(g.section.len)
+    best := 0
+    if planning { best = 2*size }
+    p := Plan{
+        risk:wire.array(memory,i32(g.left.len),0),state:wire.array(memory,size,0),
+        best:wire.array(memory,best,0),counts:wire.array(memory,10,0),
+        length:0,steps:0,planning:planning,evidence:Evidence{}
+    }
+    r.table = "risk"
+    for i in 0..p.risk.len {
+        r.row = i32(i)+1
+        p.risk[i] = wire.number(r)
+        wire.ensure(r,p.risk[i] < 8,"invalid mask")
+    }
+    r.table = "fiber state"
+    rows := wire.number(r)
+    wire.ensure(r,rows <= size,"too many ranges")
+    for i in 0..rows {
+        r.row = i+1
+        section := wire.number(r)
+        first := wire.number(r)
+        last := wire.number(r)
+        code := wire.number(r)
+        wire.ensure(r,u64(section) < g.left.len and first > 0 and last >= first,"invalid range")
+        wire.ensure(r,last <= network.capacity(g,section) and code >= 1 and code <= 5,"invalid state")
+        for j in first..last+1 {
+            index := g.base[section]+j-1
+            wire.ensure(r,p.state[index] == 0,"overlapping intervals")
+            p.state[index] = code
+        }
+    }
+    r.table = "query"
+    return p
+}
+
+pub fn focus(p: *Plan, g: *network.Graph, r: *wire.Reader) {
+    e := &p.evidence
+    e.scope = wire.number(r)
+    e.section = wire.number(r)
+    e.fiber = wire.number(r)
+    wire.ensure(r,e.scope >= 1 and e.scope <= 3 and u64(e.section) < g.left.len,"invalid evidence scope")
+    wire.ensure(r,e.scope != 1 or e.section == 0,"unexpected section")
+    wire.ensure(r,e.fiber == 0 or (e.scope == 2 and e.fiber <= network.capacity(g,e.section)),"invalid focus fiber")
+}
+
+fn matches(e: *Evidence, g: *network.Graph, path: []i32) -> bool {
+    if e.scope == 1 { return true }
+    for end in path {
+        section := g.section[end/2]
+        if e.scope == 3 {
+            if g.cable[section] == g.cable[e.section] { return true }
+        } else if section == e.section and (e.fiber == 0 or end/2-g.base[section]+1 == e.fiber) {
+            return true
+        }
+    }
+    return false
+}
+
+pub fn affected(p: *Plan, g: *network.Graph, path: []i32) -> bool {
+    for end in path {
+        fiber := end/2
+        if (p.risk[g.section[fiber]] & 4) != 0 or p.state[fiber] == 5 { return true }
+    }
+    return false
+}
+
+// Reason counts overlap. A path can share a duct AND contain reserved fibers.
+// Only existing complete, unsplit terminal-to-terminal paths are eligible.
+pub fn consider(p: *Plan, g: *network.Graph, path: []i32) {
+    flags := 0
+    meters := 0i64
+    e := &p.evidence
+    record := e.scope != 0 and matches(e,g,path)
+    for end in path {
+        previous := flags
+        fiber := end/2
+        section := g.section[fiber]
+        flags = flags | p.risk[section]
+        code := p.state[fiber]
+        if code == 0 { flags = flags | 8 }
+        if code == 2 { flags = flags | 16 }
+        if code == 3 { flags = flags | 32 }
+        if code == 4 { flags = flags | 64 }
+        if code == 5 { flags = flags | 4 }
+        for i in 0..2 {
+            kind := g.kind[2*fiber+i]
+            if kind == 4 or kind == 5 { flags = flags | 128 }
+        }
+        if record and previous != flags {
+            for bit in 0..8 {
+                if e.example[bit] == 0 and ((previous ^ flags) & (1 << bit)) != 0 {
+                    e.example[bit] = end+1
+                }
+            }
+        }
+        meters += i64(g.meters[section])
+    }
+    p.counts[0] += 1
+    if record { e.counts[0] += 1 }
+    for bit in 0..8 {
+        if (flags & (1 << bit)) != 0 {
+            p.counts[bit+2] += 1
+            if record { e.counts[bit+2] += 1 }
+        }
+    }
+    if flags != 0 { return }
+    p.counts[1] += 1
+    if record {
+        e.counts[1] += 1
+        if e.shortest == 0 or meters < e.shortest { e.shortest = meters }
+    }
+    if p.steps != 0 and meters >= p.length { return }
+    p.steps = i32(path.len)
+    p.length = meters
+    for i in 0..path.len { p.best[i] = path[i] }
+}
+
+pub fn report(p: *Plan) {
+    output.write("B")
+    for count in p.counts {
+        output.write(" ")
+        output.integer(count)
+    }
+    output.write("\n")
+    if p.evidence.scope != 0 {
+        memory := arena.Arena{}
+        defer arena.release(&memory)
+        output.write("D ")
+        output.write(fmt.signed(&memory,p.evidence.shortest) orelse "?")
+        for count in p.evidence.counts[..] {
+            output.write(" ")
+            output.integer(count)
+        }
+        for end in p.evidence.example[..] {
+            output.write(" ")
+            output.integer(end-1)
+        }
+        output.write("\n")
+    }
+}

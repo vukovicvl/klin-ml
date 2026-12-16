@@ -1,0 +1,52 @@
+module ml.optim
+import ml.tensor
+
+extern "c" fn sqrtf(x: f32) -> f32
+
+// Xorshift32 uses a nonzero state, kept separate for data and initial weights.
+pub fn next(state: *u32) -> u32 {
+    x := state.*
+    tensor.require(x != 0)
+    x = x ^ (x << 13)
+    x = x ^ (x >> 17)
+    x = x ^ (x << 5)
+    state.* = x
+    return x
+}
+
+pub struct Adam {
+    first: []f32
+    second: []f32
+    power1: f32
+    power2: f32
+}
+
+pub fn init(first: []f32, second: []f32) -> Adam {
+    tensor.require(first.len == second.len)
+    for i in 0..first.len {
+        first[i] = 0.0f32
+        second[i] = 0.0f32
+    }
+    return Adam{first:first,second:second,power1:1.0,power2:1.0}
+}
+
+// Average over the batch before clipping the global L2 norm to one.
+pub fn step(state: *Adam, weights: []f32, gradient: []f32, batch: i32, rate: f32) {
+    tensor.require(batch > 0 and rate > 0.0f32 and tensor.finite(rate))
+    tensor.require(weights.len == gradient.len and weights.len == state.first.len and weights.len == state.second.len)
+    length := sqrtf(tensor.dot(gradient,gradient))
+    tensor.require(tensor.finite(length))
+    divisor := f32(batch)
+    if length > divisor { divisor = length }
+    state.power1 *= 0.9f32
+    state.power2 *= 0.999f32
+    for i in 0..weights.len {
+        g := gradient[i]/divisor
+        state.first[i] += 0.1f32*(g - state.first[i])
+        state.second[i] += 0.001f32*(g*g - state.second[i])
+        mean := state.first[i]/(1.0f32-state.power1)
+        variance := state.second[i]/(1.0f32-state.power2)
+        weights[i] -= rate*mean/(sqrtf(variance)+1e-8f32)
+        gradient[i] = 0.0f32
+    }
+}

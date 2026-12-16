@@ -1,0 +1,4 @@
+site,kind,left,first,last,right,to_first,to_last,splitter
+H1,patch,S1,1,1,S2,1,1,
+H1,patch,S2,2,2,S3,1,1,
+H1,patch,S3,2,2,S1,2,2,

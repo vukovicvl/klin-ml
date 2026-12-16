@@ -1,0 +1,21 @@
+module ports.report
+import ports.task
+import ml.output
+
+pub fn now() -> f64 { return output.now() }
+pub fn write(text: str) { output.write(text) }
+pub fn integer(number: i32) { output.integer(number) }
+pub fn decimal(number: f64) { output.decimal(number) }
+
+pub fn scores(label: str, metrics: task.Metrics) {
+    write(label)
+    write(" correct=")
+    integer(metrics.correct)
+    write(" total=")
+    integer(metrics.count)
+    write(" accuracy=")
+    decimal(f64(metrics.correct)/f64(metrics.count))
+    write(" answer_ce=")
+    decimal(metrics.loss/f64(metrics.count))
+    write("\n")
+}

@@ -1,0 +1,25 @@
+/build/
+
+__pycache__/
+/local/
+/models/language-v6-candidate.bin
+/models/language-v7-candidate.bin
+/models/language-v8-candidate.bin
+
+# Keep field data, personal training runs and credentials local.
+/private/
+/data/
+/.env
+.env.*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.pem
+*.key
+*.log
+*.pyc
+.venv/
+/models/*-candidate.bin

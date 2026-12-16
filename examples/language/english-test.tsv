@@ -1,0 +1,80 @@
+outage	en	How many customers would lose their connection if T1 broke
+outage	en	Check the impact of a broken cable T1
+outage	en	Who will lose access after a fault in trench TR01
+outage	en	What services fail when duct DU01 is cut
+outage	en	Would a cable cut on B1 affect any customers
+outage	en	Show the users affected by damage to section F2
+outage	en	How many subscribers go offline after an outage on T1
+outage	latn	Koji korisnici gube pristup zbog kvara na kablu B1
+outage	cyrl	Провери колико корисника погађа прекид на каблу Т1
+outage	mixed	Show affected korisnike posle prekida T1
+capacity	en	How many fibres can I still use on B1b
+capacity	en	Do we have any spare cores on section E4b
+capacity	en	Can you list the free fiber numbers on B1a
+capacity	en	Check how many strands are in use on B1b
+capacity	en	Which fibers are currently reserved on E4b
+capacity	en	Is any free capacity available from CA to CB
+capacity	en	How many free paths are left between central offices CA and CB
+capacity	latn	Prikaži broj preostalih slobodnih vlakana na B1b
+capacity	cyrl	Колико влакана на деоници E4b је резервисано
+capacity	mixed	Ima li available fibers između CA i CB
+backup	en	What is our backup option for circuit TRUNK-A
+backup	en	Can you locate a diverse path for TRUNK-B
+backup	en	Does SOUTH have an independent backup route
+backup	en	Suggest an alternate fibre path to protect SOUTH
+backup	en	Find a backup connection linking CA and CB
+backup	en	Is there another route we could use for TRUNK-A
+backup	en	Show a redundant path for service PON-1
+backup	latn	Može li alternativna putanja da zaštiti TRUNK-A
+backup	cyrl	Испиши резервни правац за везу SOUTH
+backup	mixed	Check da li postoji rezervna trasa za TRUNK-A
+trace	en	Track strand 15 all the way from CA through T1a
+trace	en	Where does fibre number 49 starting at CA on T1a end
+trace	en	Trace fiber 2 out of CA using B1a
+trace	en	Follow the optical path of strand 501 from CB via T1b
+trace	en	Find the endpoint for fibre 49 leaving CC on F1
+trace	en	Trace the branches of fiber 49 from CC via F1
+trace	en	Which node does core 1 from CA on B1a reach
+trace	latn	Proveri dokle vodi vlakno 15 iz CA preko T1a
+trace	cyrl	Куда стиже влакно број 501 из CB кроз T1b
+trace	mixed	Follow strand 2 od CA kroz B1a
+corridors	en	How many separate routes link CA with CB
+corridors	en	Show the physical paths that run between CB and CA
+corridors	en	Which junctions are shared across the routes from CA to CB
+corridors	en	Count the different fiber routes joining CA and CB
+corridors	en	List the corridors that connect the two offices CA and CB
+corridors	en	Do CA and CB share any intermediate sites on every path
+corridors	en	Map the existing routes between exchanges CA and CB
+corridors	latn	Koliko putanja vodi od centrale CA do centrale CB
+corridors	cyrl	Које су трасе могуће између централа CA и CB
+corridors	mixed	Count sve koridore između CA i CB
+closure	en	Which cables are spliced together at J1
+closure	en	List the trunk cables passing through closure J1
+closure	en	How many incoming cables terminate at node J2
+closure	en	Show me the splice table inside J6
+closure	en	What sections are connected inside enclosure J1
+closure	en	Which cables come into the splice closure at J1
+closure	en	Display the fibre connections for junction J6
+closure	latn	Pokaži koji su kablovi povezani u spojnici J1
+closure	cyrl	Који су каблови прикључени у чвору Ј6
+closure	mixed	Izlistaj splice connections u J1
+budget	en	What is the expected optical loss on service PON-1
+budget	en	Show me how much power reaches the receiver on TRUNK-A
+budget	en	What margin remains after the reserve on TRUNK-B
+budget	en	How much attenuation do we get on PON-2
+budget	en	Can you work out the link budget for SOUTH
+budget	en	Estimate the total loss in decibels for PON-1
+budget	en	What received power should I see on TRUNK-B
+budget	latn	Izračunaj mi gubitak snage na servisu PON-1
+budget	cyrl	Каква је резерва снаге за услугу PON-2
+budget	mixed	Show mi optički budžet za TRUNK-A
+other	en	Please disconnect service TRUNK-B immediately
+other	en	Assign a free strand on B1b to a customer
+other	en	Who owns the splice enclosure at J1
+other	en	How much would a new backup route cost for SOUTH
+other	en	Can you change the fiber number at closure J1
+other	en	When will the broken cable T1 be repaired
+other	en	What is the weather like at CA
+other	latn	Preimenuj kabl T1 u evidenciji
+other	cyrl	Обриши везу на деоници B1a
+other	mixed	Please rezerviši slobodno vlakno na B1b

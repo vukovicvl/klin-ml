@@ -1,0 +1,10 @@
+optimize	en	resilience	Could you optimize the recovery of all services after cable T1 breaks?
+optimize	en	resilience	Find an optimal recovery plan for damage to trench TR01.
+optimize	en	trunk-plans	Optimize backup routes for the services affected by the cut in TR20.
+optimize	en	resilience	Maximize the number of services with backups if T1 and B1 fail together.
+optimize	en	trunk-plans	Please optimize restoration for K1 using separate trenches.
+optimize	en	trunk-plans	Compute a global recovery plan for the failure of K2.
+optimize	en	resilience	How can we maximize service recovery after losing T1?
+optimize	latn	resilience	Optimizuj oporavak svih usluga posle prekida na T1.
+optimize	cyrl	trunk-plans	Пронађи оптимални план опоравка после прекида на K1.
+optimize	mixed	resilience	Optimize recovery posle kvara na kablu T1.

@@ -1,0 +1,28 @@
+import gis.gnn
+import ml.tensor
+import ml.output
+extern "c" fn fabsf(x: f32) -> f32
+
+fn main() -> i32 {
+    graph: gnn.Neighborhood
+    graph.degree[0] = 8
+    graph.degree[1] = 5
+    for i in 0..130 { graph.arcs[i] = f32((i*13)%17)/16.0f32 }
+    w: gnn.Parameters
+    gnn.initialize(&w)
+    grad: gnn.Parameters
+    if gnn.sample(&w,&graph,1,&grad) != gnn.loss(&w,&graph,1) { return 1 }
+    step := 0.002f32
+    for i in 0..w.values.len {
+        x := w.values[i]
+        w.values[i] = x+step
+        high := gnn.loss(&w,&graph,1)
+        w.values[i] = x-step
+        low := gnn.loss(&w,&graph,1)
+        w.values[i] = x
+        error := fabsf((high-low)/(2.0f32*step)-grad.values[i])
+        if not tensor.finite(error) or error > 0.0003f32 { return 2 }
+    }
+    output.write("PASS all 116 graph neural network gradients\n")
+    return 0
+}

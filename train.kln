@@ -1,0 +1,50 @@
+import ml.optim
+import transformer.model
+import ports.data
+import ports.task
+import ports.report
+import ports.checkpoint
+
+fn main() -> i32 {
+    parameters: model.Parameters
+    model.initialize(&parameters,20261214u32)
+    first: model.Parameters
+    second: model.Parameters
+    state := optim.init(first.values[..],second.values[..])
+    training: data.Dataset
+    validation: data.Dataset
+    data.fill(&training,0)
+    data.fill(&validation,1)
+    report.scores("validation_initial",task.evaluate(&parameters,&validation))
+    seed := 91671u32
+    start := report.now()
+    total := 0.0f32
+    updates := 600
+    for step in 1..updates+1 {
+        rate := 0.003f32
+        if step > 500 { rate = 0.001f32 }
+        total += task.batch(&parameters,&training,&seed,&state,rate)
+        if step%100 == 0 {
+            report.write("step=")
+            report.integer(step)
+            report.write(" mean_loss=")
+            report.decimal(f64(total)/100.0)
+            report.write("\n")
+            total = 0.0f32
+        }
+    }
+    elapsed := report.now()-start
+    report.write("train_seconds=")
+    report.decimal(elapsed)
+    report.write(" tokens_per_second=")
+    report.decimal(f64(updates)*8.0*12.0/elapsed)
+    report.write("\n")
+    report.scores("validation_final",task.evaluate(&parameters,&validation))
+    if not checkpoint.save(&parameters) {
+        report.write("Cannot save model in models\n")
+        return 1
+    }
+    report.write(checkpoint.path())
+    report.write("\n")
+    return 0
+}

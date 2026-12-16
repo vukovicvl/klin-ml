@@ -1,0 +1,100 @@
+module ports.data
+import ml.tensor
+import std.str
+
+// IDs 0..7 are ports 1..8, 8..11 are fibers A..D, 12/13 are port/izlaz,
+// 14 begins a record and 15 terminates it. The question occupies positions 9 and 10.
+pub struct Record { tokens: [13]i32 }
+pub struct Dataset { maps: [1680][4]i32, count: i32 }
+
+fn distinct(a: i32, b: i32, c: i32, d: i32) -> bool {
+    return a != b and a != c and a != d and b != c and b != d and c != d
+}
+
+// All permutations of the same four ports belong to one split. Rotating the
+// two held-out masks keeps each port equally frequent in each evaluation set.
+pub fn split(mask: i32) -> i32 {
+    rotated := mask
+    for i in 0..8 {
+        if rotated == 15 { return 2 }
+        if rotated == 23 { return 1 }
+        rotated = ((rotated << 1) & 255) | (rotated >> 7)
+    }
+    return 0
+}
+
+pub fn fill(dataset: *Dataset, part: i32) {
+    tensor.require(part >= 0 and part < 3)
+    dataset.count = 0
+    for a in 0..8 {
+        for b in 0..8 {
+            for c in 0..8 {
+                for d in 0..8 {
+                    if not distinct(a,b,c,d) { continue }
+                    mask := (1 << a) | (1 << b) | (1 << c) | (1 << d)
+                    if split(mask) != part { continue }
+                    dataset.maps[dataset.count] = [a,b,c,d]
+                    dataset.count += 1
+                }
+            }
+        }
+    }
+}
+
+pub fn record(ports: [4]i32, fiber: i32, word: i32) -> Record {
+    tensor.require(fiber >= 0 and fiber < 4 and (word == 12 or word == 13))
+    result := Record{}
+    result.tokens[0] = 14
+    for i in 0..4 {
+        result.tokens[2*i+1] = 8+i
+        result.tokens[2*i+2] = ports[i]
+    }
+    result.tokens[9] = word
+    result.tokens[10] = 8+fiber
+    result.tokens[11] = ports[fiber]
+    result.tokens[12] = 15
+    return result
+}
+
+fn space(byte: u8) -> bool {
+    return byte == 32 or byte == 9 or byte == 10 or byte == 13
+}
+
+fn token(text: str) -> i32 {
+    if str.equal(text,"port") { return 12 }
+    if str.equal(text,"izlaz") { return 13 }
+    if text.len != 1 { return -1 }
+    byte := text[0]
+    if byte >= '1' and byte <= '8' { return i32(byte)-49 }
+    if byte >= 'A' and byte <= 'D' { return i32(byte)-65+8 }
+    return -1
+}
+
+// Only the prefix is provided by a user. No answer token enters the model here.
+pub fn parse(text: str) -> ?Record {
+    result := Record{}
+    result.tokens[0] = 14
+    cursor := 0u64
+    index := 1
+    while cursor < text.len {
+        if space(text[cursor]) {
+            cursor += 1
+            continue
+        }
+        start := cursor
+        while cursor < text.len and not space(text[cursor]) { cursor += 1 }
+        if index > 10 { return nothing }
+        id := token(text[start..cursor])
+        if id < 0 { return nothing }
+        result.tokens[index] = id
+        index += 1
+    }
+    if index != 11 { return nothing }
+    ids := result.tokens[..]
+    for i in 0..4 {
+        if ids[2*i+1] != 8+i or ids[2*i+2] >= 8 { return nothing }
+    }
+    if not distinct(ids[2],ids[4],ids[6],ids[8]) { return nothing }
+    if ids[9] < 12 or ids[10] < 8 or ids[10] > 11 { return nothing }
+    return ?Record(result)
+}

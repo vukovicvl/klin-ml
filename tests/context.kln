@@ -1,0 +1,67 @@
+import language.bpe
+import language.classifier
+import language.context
+import ml.tensor
+import ml.output
+
+extern "c" fn fabsf(value: f32) -> f32
+
+fn loss(w: *context.Parameters, q: *classifier.Query) -> f32 {
+    cache: context.Cache
+    return tensor.cross_entropy(context.forward(w,q,&cache),5)
+}
+
+fn verify(w: *context.Parameters, q: *classifier.Query, gradient: *context.Parameters, i: i32) -> bool {
+    step := 0.002f32
+    start := w.values[i]
+    w.values[i] = start+step
+    plus := loss(w,q)
+    w.values[i] = start-step
+    minus := loss(w,q)
+    w.values[i] = start
+    value := gradient.values[i]
+    error := fabsf((plus-minus)/(2.0f32*step)-value)
+    if not tensor.finite(error) or error > 0.0015f32+0.02f32*fabsf(value) {
+        output.write("Bad gradient at ")
+        output.integer(i)
+        output.write(" error=")
+        output.decimal(f64(error))
+        output.write("\n")
+        return false
+    }
+    return true
+}
+
+fn main() -> i32 {
+    rules: bpe.Rules
+    bpe.train(&rules,"ab ab ab")
+    q: classifier.Query
+    if classifier.prepare_limit(&rules,"a b c d e f g h i j k l m n o p q r s t u v w x",&q,23) { return 1 }
+    if not classifier.prepare_limit(&rules,"abc ab c d e f g h i j k l m n o p q r s t u v abc",&q,23) { return 2 }
+    if q.words != 23 or q.offsets[23] != 25 { return 3 }
+    w: context.Parameters
+    g: context.Parameters
+    context.initialize(&w,8111u32)
+    if context.sample(&w,&q,5,&g) != loss(&w,&q) { return 4 }
+    // Repeated subwords, every positional vector, readout, gain and output.
+    for i in 0..24 {
+        if not verify(&w,&q,&g,q.pieces[i%2]*24+i) { return 5 }
+        if not verify(&w,&q,&g,18432+i*25) { return 6 }
+        if not verify(&w,&q,&g,19008+i) { return 7 }
+        if not verify(&w,&q,&g,33000+i) { return 8 }
+        if not verify(&w,&q,&g,33024+(i%8)*24+i) { return 9 }
+    }
+    // Sample both gains and all projections in all three attention blocks.
+    for depth in 0..3 {
+        offset := 19032+depth*4656
+        if not verify(&w,&q,&g,offset+depth) { return 10 }
+        if not verify(&w,&q,&g,offset+2328+depth) { return 11 }
+        for i in 0..8 {
+            index := offset+24+576*i+depth*192+i
+            if i >= 4 { index += 24 }
+            if not verify(&w,&q,&g,index) { return 12 }
+        }
+    }
+    output.write("PASS context length limit and 150 sampled gradients at 24 positions\n")
+    return 0
+}

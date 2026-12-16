@@ -1,0 +1,14 @@
+module routes.checkpoint
+import transformer.model
+import transformer.storage
+
+pub fn path() -> str { return "models/routes-v2.bin" }
+fn header() -> str { return "KLINML-ROUTES-v2\n" }
+
+pub fn save(parameters: *model.Parameters) -> bool {
+    return storage.save(parameters,path(),header())
+}
+
+pub fn load(parameters: *model.Parameters) -> bool {
+    return storage.load(parameters,path(),header())
+}

@@ -1,0 +1,4 @@
+service,tx_dbm,rx_min_dbm,fiber_db_km,splice_db,patch_db,split_db,other_db,reserve_db
+WEST-1,0,-18,0.25,0.08,0.35,0,1.20,3.00
+EAST-1,0,-18,0.25,0.08,0.35,0,1.20,3.00
+WEST-2,0,-18,0.30,0.08,0.35,0,1.20,3.00

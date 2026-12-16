@@ -1,0 +1,151 @@
+module gis.network
+import gis.wire
+import std.arena
+
+// An endpoint is 2 * (section offset + zero-based fiber) + side.
+// XOR 1 crosses the actual cable. A join never follows from geometry alone.
+pub struct Graph {
+    sites: []i32
+    left: []i32
+    right: []i32
+    cable: []i32
+    base: []i32
+    meters: []i32
+    section: []i32
+    mate: []i32
+    sibling: []i32
+    kind: []i32
+    inputs: []i32
+}
+
+pub fn capacity(g: *Graph, s: i32) -> i32 {
+    return g.base[s+1]-g.base[s]
+}
+
+pub fn site(g: *Graph, end: i32) -> i32 {
+    s := g.section[end/2]
+    if end%2 == 0 { return g.left[s] }
+    return g.right[s]
+}
+
+pub fn terminal(g: *Graph, r: *wire.Reader, node: i32, section: i32, fiber: i32) -> i32 {
+    wire.ensure(r,section >= 0 and u64(section) < g.left.len,"unknown section")
+    wire.ensure(r,fiber > 0 and fiber <= capacity(g,section),"fiber outside section capacity")
+    base := 2*(g.base[section]+fiber-1)
+    if g.left[section] == node { return base }
+    wire.ensure(r,g.right[section] == node,"section does not reach this site")
+    return base+1
+}
+
+fn sections(g: *Graph, r: *wire.Reader) {
+    r.table = "sections"
+    offset := 0
+    for i in 0..i32(g.left.len) {
+        r.row = i+1
+        g.left[i] = wire.number(r)
+        g.right[i] = wire.number(r)
+        count := wire.number(r)
+        g.meters[i] = wire.number(r)
+        g.cable[i] = wire.number(r)
+        wire.ensure(r,u64(g.left[i]) < g.sites.len and u64(g.right[i]) < g.sites.len,"unknown site")
+        wire.ensure(r,g.left[i] != g.right[i],"section has identical sites")
+        wire.ensure(r,g.meters[i] > 0,"missing length")
+        wire.ensure(r,count > 0 and count <= i32(g.section.len)-offset,"invalid capacity")
+        g.base[i] = offset
+        for j in 0..count { g.section[offset+j] = i }
+        offset += count
+    }
+    wire.ensure(r,offset == i32(g.section.len),"fiber count mismatch")
+    g.base[g.left.len] = offset
+}
+
+// A splitter is one explicit input with a linked list of output ends.
+// Reverse traversal from a branch reaches only the input, never its siblings.
+fn split(g: *Graph, r: *wire.Reader, id: i32, a: i32, b: i32) {
+    wire.ensure(r,id > 0 and u64(id) < g.inputs.len,"invalid splitter")
+    if g.inputs[id] == -1 {
+        wire.ensure(r,g.kind[a] == 0,"occupied splitter input")
+        g.inputs[id] = a
+        g.kind[a] = 4
+    }
+    wire.ensure(r,g.inputs[id] == a,"splitter has multiple inputs")
+    wire.ensure(r,g.kind[b] == 0,"occupied splitter output")
+    g.sibling[b] = g.mate[a]
+    g.mate[a] = b
+    g.mate[b] = a
+    g.kind[b] = 5
+}
+
+fn join(g: *Graph, r: *wire.Reader) {
+    node := wire.number(r)
+    kind := wire.number(r)
+    a := wire.number(r)
+    low := wire.number(r)
+    high := wire.number(r)
+    b := wire.number(r)
+    start := wire.number(r)
+    stop := wire.number(r)
+    id := wire.number(r)
+    wire.ensure(r,kind >= 1 and kind <= 4 and a != b,"invalid join type or identical sections")
+    first := terminal(g,r,node,a,low)
+    _ = terminal(g,r,node,a,high)
+    second := terminal(g,r,node,b,start)
+    _ = terminal(g,r,node,b,stop)
+    wire.ensure(r,high >= low and (stop-start == high-low or start-stop == high-low),"unequal ranges")
+    if kind == 4 {
+        wire.ensure(r,low == high,"one splitter branch per row")
+        split(g,r,id,first,second)
+        return
+    }
+    wire.ensure(r,id == 0,"splitter ID on a direct connection")
+    if kind == 2 {
+        wire.ensure(r,g.cable[a] == g.cable[b] and capacity(g,a) == capacity(g,b),"express needs the same cable")
+        wire.ensure(r,low == start and high == stop,"express must preserve fiber numbers")
+    }
+    direction := 2
+    if stop < start { direction = -2 }
+    for i in 0..high-low+1 {
+        x := first+2*i
+        y := second+direction*i
+        wire.ensure(r,g.kind[x] == 0 and g.kind[y] == 0,"fiber end already connected")
+        g.kind[x] = kind
+        g.kind[y] = kind
+        // A separate code preserves the input table orientation for optional ML review.
+        if kind == 1 { g.kind[y] = 6 }
+        g.mate[x] = y
+        g.mate[y] = x
+    }
+}
+
+pub fn read(memory: *arena.Arena, r: *wire.Reader) -> Graph {
+    nodes := wire.number(r)
+    count := wire.number(r)
+    total := wire.number(r)
+    rows := wire.number(r)
+    groups := wire.number(r)
+    wire.check(nodes > 0 and nodes <= 200000 and count > 0 and count <= 200000,"site or section limit")
+    wire.check(total >= count and total <= 2000000 and rows <= 2000000 and groups <= rows,"fiber or join limit")
+    g := Graph{
+        sites:wire.array(memory,nodes,0),left:wire.array(memory,count,0),
+        right:wire.array(memory,count,0),cable:wire.array(memory,count,0),
+        base:wire.array(memory,count+1,0),meters:wire.array(memory,count,0),
+        section:wire.array(memory,total,0),mate:wire.array(memory,total*2,-1),
+        sibling:wire.array(memory,total*2,-1),kind:wire.array(memory,total*2,0),
+        inputs:wire.array(memory,groups+1,-1)
+    }
+    for i in 0..nodes {
+        g.sites[i] = wire.number(r)
+        wire.check(g.sites[i] <= 3,"unknown site kind")
+    }
+    sections(&g,r)
+    r.table = "links"
+    for i in 0..rows {
+        r.row = i+1
+        join(&g,r)
+    }
+    for i in 1..groups+1 {
+        input := g.inputs[i]
+        wire.check(input >= 0 and g.sibling[g.mate[input]] >= 0,"splitter needs at least two outputs")
+    }
+    return g
+}

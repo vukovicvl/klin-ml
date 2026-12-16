@@ -1,0 +1,58 @@
+module language.reply
+import transformer.model
+import transformer.storage
+import ml.tensor
+import ml.output
+
+// Inputs are the topic (1 capacity, 2 outage) and two count categories
+// (3 zero, 4 one, 5 plural). All actual counts and identifiers stay in GIS.
+// Output tokens: quantifier, noun phrase, conjunction, quantifier, noun, stop.
+pub fn sequence(topic: i32, first: i32, second: i32) -> [9]i32 {
+    noun := 6+(topic-1)*4
+    left := noun
+    right := noun+2
+    if first != 4 { left += 1 }
+    if second != 4 { right += 1 }
+    return [topic,first,second,first,left,14,second,right,15]
+}
+
+pub fn generate(w: *model.Parameters, topic: i32, a: i32, b: i32) -> bool {
+    expected := sequence(topic,a,b)
+    tokens: [9]i32
+    for i in 0..3 { tokens[i] = expected[i] }
+    cache: model.Cache
+    for i in 3..9 {
+        model.forward(w,tokens[..i],&cache)
+        offset := (i-1)*16
+        best := 0
+        for j in 1..16 {
+            if cache.logits[offset+j] > cache.logits[offset+best] { best = j }
+        }
+        tokens[i] = best
+        // Reject the entire output on a wrong count, noun, or stop token.
+        if best != expected[i] { return false }
+    }
+    for i in 3..9 {
+        if i > 3 { output.write(" ") }
+        output.integer(tokens[i])
+    }
+    output.write("\n")
+    return true
+}
+
+pub fn path() -> str { return "models/reply-v7.bin" }
+pub fn header() -> str { return "KLINML-REPLY-v7\n" }
+
+pub fn batch(data: str) -> bool {
+    if data.len == 0 or data.len%3 != 0 { return false }
+    w: model.Parameters
+    if not storage.load(&w,path(),header()) { return false }
+    for i in 0..data.len/3 {
+        topic := i32(data[i*3])
+        a := i32(data[i*3+1])
+        b := i32(data[i*3+2])
+        if topic < 1 or topic > 2 or a < 3 or a > 5 or b < 3 or b > 5 { return false }
+        if not generate(&w,topic,a,b) { return false }
+    }
+    return true
+}

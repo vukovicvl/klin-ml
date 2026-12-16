@@ -1,0 +1,43 @@
+import routes.checkpoint
+import routes.learning
+import routes.topology
+import routes.query
+import transformer.model
+import ml.output
+import std.arena
+import std.io
+
+fn fail(message: str) -> i32 {
+    _ = io.write_all(2,message)
+    return 1
+}
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    text := io.read_all(&memory,0,4096) else return fail("Cannot read query (max 4096 bytes).\n")
+    parsed := query.parse(text)
+    if parsed == nothing {
+        return fail("Expected input 1..8 and 2..8 splices with unique outputs or '-'. Example: 1 31845672 53278146\n")
+    }
+    input := parsed.!
+    parameters: model.Parameters
+    if not checkpoint.load(&parameters) { return fail("Missing or invalid route model. Run make routes-train.\n") }
+    guess := learning.predict(&parameters,&input.route,input.start)
+    expected := topology.follow(&input.route,input.start)
+    query.print_path("model=", &guess)
+    if not topology.same(&guess,&expected) {
+        query.print_path("topology=", &expected)
+        output.write("verified=no\n")
+        return 2
+    }
+    if guess.fibers[guess.steps] == 8 {
+        output.write("verified=yes status=open splice=")
+        output.integer(guess.steps)
+    } else {
+        output.write("verified=yes status=connected output=")
+        output.integer(guess.fibers[guess.steps]+1)
+    }
+    output.write("\n")
+    return 0
+}

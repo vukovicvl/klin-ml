@@ -1,0 +1,52 @@
+# Intent and language, then alternatives in brackets. Braces preserve GIS IDs.
+outage sr [Ko|Ko sve|Koji korisnik|Koji klijent|Koji pretplatnik] [gubi vezu|ostaje bez servisa|gubi signal|ostaje bez interneta] [ako pukne|ako se prekine|ako se preseče] [kabl {K7}|deonica {X9a}|cev {DU8}]
+outage sr [Navedi|Izlistaj|Prikaži|Izdvoj|Pokaži mi] [sve korisnike|usluge|servise|korisnike|priključke] [pogođene prekidom|pogođene kvarom|bez veze zbog prekida] [kabla {K7}|vlakna 15 na {X9a}|rova {TR9}|deonice {X9a}]
+outage sr [Koliko je|Koliko ima|Koji je broj] [korisnika|servisa|usluga|priključaka] [pogođenih|bez veze|bez interneta] [posle prekida|zbog presecanja|nakon kvara] [kabla {K7}|deonice {X9a}|cevi {DU8}]
+outage en [Which customers|How many clients|Which subscribers|Which services|How many users] [are affected|lose connectivity|lose service|are offline] [after|following|because of] [a cable cut on {K7}|a failure at {J8}|an outage on {X9a}|a break in duct {DU8}]
+outage en [Show|List|Find|Count] [customers|connections|subscribers|circuits] [affected by|impacted by] [a cut on {K7}|a failure at {J8}|an outage on {X9a}]
+outage mixed [Prikaži|Izdvoj|Navedi|Pokaži mi] [servise|korisnike|usluge|klijente] [pogođene zbog|bez veze zbog|koji trpe posledice] [cable cut {K7}|outage na {X9a}|duct failure {DU8}]
+
+capacity sr [Koliko ima|Koliko još ima|Koliko je|Koji je broj|Koliko je preostalo] [slobodnih|raspoloživih|zauzetih|rezervisanih] [vlakana|optičkih vlakana|niti] [na kablu {K7}|na deonici {X9a}|u kablu {K7}|na {X9a}]
+capacity sr [Izlistaj|Pronađi|Izdvoj|Prikaži|Pokaži mi|Proveri] [slobodna|rezervisana|zauzeta|raspoloživa|slobodna i zauzeta] [vlakna|optička vlakna] [na {X9a}|u kablu {K7}|za deonicu {X9a}|za kabl {K7}]
+capacity sr [Da li postoje|Ima li|Postoje li još|Ima li još|Da li su dostupna] [slobodna vlakna|slobodna optička vlakna|raspoloživa vlakna|slobodne putanje] [između {CX} i {CY}|od {CX} do {CY}|između centrala {CX} i {CY}]
+capacity en [Count|List|Find|Show me|Check|Show] [available|free|reserved|used|spare|unused] [fibers|strands|optical fibers|fibres] [on {X9a}|in cable {K7}|for section {X9a}|along {X9a}]
+capacity en [How many|Are there|Can you find] [free|available|spare] [fibres|strands|optical paths] [between {CX} and {CY}|from {CX} to {CY}]
+capacity mixed [Pronađi|Proveri|Izdvoj|Pokaži|Izlistaj] [available|free|reserved|spare] [fibers|vlakna|strands] [na {X9a}|u kablu {K7}|za deonicu {X9a}]
+
+backup sr [Pronađi|Proveri|Prikaži|Potraži|Predloži|Pokaži mi] [rezervnu|nezavisnu|alternativnu|zamensku|drugu] [trasu|putanju|vezu|rutu] [za {LINK-7}|za uslugu {LINK-7}|između {CX} i {CY}|za servis {LINK-7}]
+backup sr [Da li postoji|Koji je|Ima li|Može li se naći|Postoji li] [rezervni|zamenski|nezavisni|alternativni] [pravac|put|koridor] [za {LINK-7}|za uslugu {LINK-7}|od {CX} do {CY}]
+backup sr [Da li postoji|Ima li|Postoji li|Koja je] [rezervna|alternativna|nezavisna] [trasa|ruta|putanja] [za {LINK-7}|za servis {LINK-7}|između {CX} i {CY}]
+backup en [Suggest|Show|Find|Can you find|Is there|Do we have] [a backup|an alternate|an independent|a secondary|a protection] [route|fiber path|path|connection] [for {LINK-7}|for service {LINK-7}|between {CX} and {CY}|from {CX} to {CY}]
+backup mixed [Postoji li|Predloži|Da li postoji|Pronađi|Ima li] [backup|independent|alternative] [ruta|putanja|trasa] [za {LINK-7}|za servis {LINK-7}|između {CX} i {CY}]
+
+trace sr [Prati|Isprati|Prikaži|Proveri|Pokaži mi|Nađi] [vlakno|putanju vlakna|trasu vlakna|tok vlakna|optičko vlakno] [15|broj 15] [od {CX}|iz {CX}|iz čvora {CX}|od centrale {CX}] [kroz {X9a}|preko {X9a}|na deonici {X9a}]
+trace sr [Kuda vodi|Gde izlazi|Gde završava|Kuda prolazi|Gde ide] [vlakno|optičko vlakno|vlakno broj] 15 [sa deonice {X9a}|preko {X9a}|kroz {X9a}] [iz {CX}|iz centrale {CX}|od čvora {CX}]
+trace en [Trace|Follow|Show|Track|Map] [fiber|strand|fibre|the path of fiber] 15 [from {CX}|starting at {CX}|from center {CX}] [via {X9a}|on section {X9a}|through {X9a}|along {X9a}]
+trace en [Where does|Where will] [fiber|strand|fibre] 15 [from {CX}|starting at {CX}] [on {X9a}|via {X9a}] [end|go|terminate]
+trace mixed [Prati|Pokaži|Prikaži|Isprati|Kuda ide] [fiber|strand|fiber broj|optical fiber] 15 [iz {CX}|od čvora {CX}|od {CX}] [kroz {X9a}|preko {X9a}]
+
+corridors sr [Pokaži|Izlistaj|Prikaži|Pronađi|Navedi|Proveri] [sve|različite|moguće|sve različite|postojeće] [trase|putanje|pravce|koridore|puteve] [između {CX} i {CY}|od {CX} do {CY}|između centrala {CX} i {CY}]
+corridors sr [Koliko ima|Koliko postoji|Koji je broj|Koliko imamo] [različitih|ukupno|mogućih|zasebnih] [trasa|pravaca|koridora|putanja] [između {CX} i {CY}|od {CX} do {CY}|između centrala {CX} i {CY}]
+corridors en [Find|Show me|Show|List|Count|Identify] [all|different|distinct|the existing|possible] [routes|paths|corridors|fiber routes] [between {CX} and {CY}|connecting {CX} and {CY}|from {CX} to {CY}]
+corridors en [Which|How many] [routes|fiber routes|paths|corridors] [connect|link] [centers {CX} and {CY}|{CX} and {CY}]
+corridors mixed [Prikaži|Prebroj|Navedi|Pronađi|Pokaži] [sve|različite|postojeće] [routes|paths|fiber routes|corridors] [od {CX} do {CY}|između {CX} i {CY}]
+
+closure sr [Koji|Koji sve|Kakvi] [kablovi|optički kablovi|transportni kablovi] [ulaze u|idu kroz|prolaze kroz] [spojnicu {J8}|čvor {J8}]
+closure sr [Daj|Pokaži|Prikaži|Izlistaj|Pripremi|Pokaži mi] [spisak|pregled|raspored|listu] [kablova|deonica|spojeva|optičkih kablova|veza] [u spojnici {J8}|kod čvora {J8}|za spojnicu {J8}|na čvoru {J8}]
+closure sr [Koje|Koje sve] [deonice|veze|kablovske deonice] [se spajaju|prolaze|su povezane|se nalaze] [u čvoru {J8}|u spojnici {J8}|kod spojnice {J8}]
+closure en [Show|List|Check|Display|Identify|Count] [all|the|connected|incoming|outgoing] [cables|sections|connections|fiber cables|splices] [at closure {J8}|at node {J8}|in junction {J8}|at {J8}]
+closure en [Which|How many] [cables|fiber cables|sections] [enter|leave|meet at] [closure {J8}|node {J8}|junction {J8}]
+closure mixed [Pokaži|Izlistaj|Prikaži|Prebroj|Proveri] [kablove|spojeve|deonice|veze] [na|u|za] [splice closure {J8}|junction {J8}|node {J8}]
+
+budget sr [Izračunaj|Proceni|Prikaži|Pokaži mi|Proveri|Odredi] [optički budžet|slabljenje|gubitak snage|prijemnu snagu|rezervu snage|ukupne gubitke] [za {PON-9}|za uslugu {PON-9}|na vezi {PON-9}|za servis {PON-9}|na trasi {PON-9}|za optičku vezu {PON-9}]
+budget sr [Kolika je|Kolika je ukupna|Kolika je procenjena|Kolika je preostala] [rezerva snage|snaga na prijemu|prijemna snaga] [za {PON-9}|na {PON-9}|za servis {PON-9}|na vezi {PON-9}]
+budget sr [Koliki je|Koliki je ukupni|Koliki je procenjeni] [gubitak|optički gubitak|budžet|optički budžet] [za {PON-9}|na vezi {PON-9}|za servis {PON-9}]
+budget en [Estimate|Show|Give me|Compute|Calculate|Check|What is] [the|the total|the expected|the estimated] [link budget|power loss|attenuation|power margin|received power|optical budget] [on {PON-9}|for service {PON-9}|for {PON-9}]
+budget mixed [Koliki je|Prikaži|Izračunaj|Odredi|Proceni] [optical budget|link budget|power margin|loss|received power] [na {PON-9}|za servis {PON-9}|za {PON-9}]
+
+other sr [Obriši|Izmeni|Promeni|Zameni|Preimenuj|Sačuvaj] [rezervnu putanju|trasu|rezervnu vezu|oznaku|adresu] [za {LINK-7}|za uslugu {LINK-7}|u spojnici {J8}|na deonici {X9a}]
+other sr [Rezerviši|Zauzmi|Oslobodi|Obriši|Premesti] [sva|preostala|dva|tri|prva] [vlakna|slobodna vlakna|rezervisana vlakna] [na {X9a}|u kablu {K7}|između {CX} i {CY}]
+other sr [Prikaži cenu|Koja je cena|Reci mi cenu|Pronađi cenu] [popravke|zamene|ugradnje|održavanja] [kabla {K7}|deonice {X9a}|spojnice {J8}|vlakna 15]
+other en [Change|Delete|Remove|Move|Update|Cancel] [the|my|our|the existing] [backup path|connection|reservation|fiber route|service address] [for {LINK-7}|at {J8}|on section {X9a}]
+other en [How much does|What does] [a new cable|a new route|a backup path|a new fiber] [for {LINK-7}|from {CX} to {CY}|at {J8}] cost
+other mixed [Obriši|Promeni|Pomeri|Izmeni|Rezerviši] [backup|fiber|service|optical] [link|route|path] [za {LINK-7}|na {X9a}|kod {J8}]

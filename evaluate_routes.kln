@@ -1,0 +1,28 @@
+import transformer.model
+import routes.metrics
+import routes.checkpoint
+import ml.output
+
+fn main() -> i32 {
+    parameters: model.Parameters
+    if not checkpoint.load(&parameters) {
+        output.write("Missing or invalid route model. Run make routes-train.\n")
+        return 1
+    }
+    depths := [2,4,8]
+    for i in 0..3 {
+        depth := depths[i]
+        start := output.now()
+        scores := metrics.measure(&parameters,2,depth,128)
+        elapsed := output.now()-start
+        metrics.print("test",depth,scores)
+        output.write("test_seconds=")
+        output.decimal(elapsed)
+        output.write(" routes_per_second=")
+        output.decimal(f64(scores.count)/elapsed)
+        output.write(" splices_per_second=")
+        output.decimal(f64(scores.steps)/elapsed)
+        output.write("\n")
+    }
+    return 0
+}

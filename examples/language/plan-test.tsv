@@ -1,0 +1,50 @@
+ordinary	en	resilience	Please count the free fibers on section B1b for me.
+ordinary	en	resilience	Can you check the optical power budget of service TRUNK-A for me?
+ordinary	en	resilience	What customers go offline after a break in cable T1?
+ordinary	en	resilience	Which fiber cables meet at closure J1 today?
+ordinary	en	resilience	Find an independent backup path for the circuit TRUNK-A please.
+ordinary	en	resilience	Show me the available routes connecting center CA to center CB.
+ordinary	en	resilience	Please check closure J1 for any incorrectly recorded splices.
+ordinary	latn	resilience	Proveri koliko trenutno ima slobodnih vlakana na deonici B1b.
+ordinary	cyrl	resilience	Који све каблови улазе у ову спојницу J1?
+ordinary	mixed	resilience	Please proveri optical budget za servis PON-1 danas.
+compare	en	resilience	Compare the effects of a cut on cable T1 and a cut in trench TR01.
+compare	en	resilience	How do we compare service outages on T1 and B1?
+compare	en	resilience	Which outage hits more customers, trench TR01 or cable T1?
+compare	en	resilience	Contrast recovery options after losing T1 versus losing B1.
+compare	en	resilience	Can you compare the two failure scenarios for T1 and TR01?
+compare	en	resilience	Compare a broken cable T1 with damage to duct DU01.
+compare	en	resilience	Which failure puts more services at risk, T1a or B1a?
+compare	latn	resilience	Uporedi posledice kvara na kablu T1 i prekida u rovu TR01.
+compare	cyrl	resilience	Упореди опоравак после прекида на T1 и на B1.
+compare	mixed	resilience	Compare prekide na kablu T1 and trench TR01 for me.
+combined	en	resilience	What happens when T1 and B1 both break during one incident?
+combined	en	resilience	Who is affected if cable T1 and cable B1 go down together?
+combined	en	resilience	Simulate a simultaneous break in trench TR01 and cable B1.
+combined	en	resilience	If both T1 and B1 are cut, which users have no service?
+combined	en	resilience	Would any backup routes survive if T1 and B1 failed at the same time?
+combined	en	resilience	Show the combined impact of failures on sections T1a and B1a.
+combined	en	resilience	Plan for a double cut affecting T1 and B1.
+combined	latn	resilience	Ko gubi vezu ako istovremeno puknu kablovi T1 i B1?
+combined	cyrl	resilience	Које су опције ако у исто време пукну T1 и B1?
+combined	mixed	resilience	Who is offline ako zajedno puknu kablovi T1 i B1?
+policy	en	resilience	Compare recovery options for T1 with and without trench separation.
+policy	en	resilience	After cable T1 breaks compare standard backups and separate trenches.
+policy	en	resilience	Compare the usual recovery with backup routes using different trenches for TR01.
+policy	en	resilience	How do we compare normal and separate trenches for a cut on T1?
+policy	en	resilience	Contrast the standard plan for T1 with backups in separate trenches.
+policy	en	resilience	Compare the backup routes after losing T1 with and without shared trenches.
+policy	en	resilience	What is the difference between normal recovery and restoration with separate trenches for cable T1?
+policy	latn	resilience	Uporedi standardne rezerve sa planom u različitim rovovima za T1.
+policy	cyrl	resilience	Упореди опоравак за T1 са одвојеним рововима и без њих.
+policy	mixed	resilience	Compare standardni plan with separate trenches za T1.
+explain	en	resilience	Why did the planner reject cable E1 as a backup option for TRUNK-A?
+explain	en	resilience	Can you explain the choice of section B1a for service TRUNK-A?
+explain	en	resilience	Why was fiber 4 on B1a skipped for the TRUNK-A backup?
+explain	en	resilience	Explain the reasons for rejecting E2a for the TRUNK-A backup route.
+explain	en	resilience	Why did we choose this backup route for TRUNK-A?
+explain	en	resilience	Why was fiber 3 on section B1a excluded from the backup for TRUNK-B?
+explain	en	resilience	Please explain why E3a was not selected for service TRUNK-A.
+explain	latn	resilience	Objasni zašto je za TRUNK-A odbačena deonica E1a.
+explain	cyrl	resilience	Зашто је за услугу TRUNK-A изабрано влакно 2 на B1a?
+explain	mixed	resilience	Explain zašto je section E1a odbijena za TRUNK-A.

@@ -1,0 +1,225 @@
+// Joint recovery assignment over the physical paths verified by gis.traversal.
+// Each service has a contiguous block of choices. A choice consumes one unit
+// of every listed resource (a group of equivalent fibers and optional trenches).
+import gis.wire
+import ml.output
+import std.arena
+import std.io
+
+struct Search {
+    start: []i32
+    order: []i32
+    offset: []i32
+    claims: []i32
+    remaining: []i32
+    unknown: []i32
+    loss: []i32
+    meters: []i32
+    greedy: []i32
+    best: []i32
+    trial: []i32
+    work: i32
+    limit: i32
+    stopped: bool
+}
+
+fn read(memory: *arena.Arena, r: *wire.Reader) -> Search {
+    n := wire.number(r)
+    resources := wire.number(r)
+    routes := wire.number(r)
+    count := wire.number(r)
+    limit := wire.number(r)
+    wire.ensure(r,n > 0 and n <= 512 and limit > 0 and limit <= 10000000,"invalid service or search limit")
+    wire.ensure(r,resources <= 500000 and routes <= 250000 and count <= 2000000,"assignment input too large")
+    s := Search{
+        start:wire.array(memory,n+1,0),order:wire.array(memory,n,0),offset:wire.array(memory,routes+1,0),
+        claims:wire.array(memory,count,0),remaining:wire.array(memory,resources,0),
+        unknown:wire.array(memory,routes,0),loss:wire.array(memory,routes,0),meters:wire.array(memory,routes,0),
+        greedy:wire.array(memory,n,-1),best:wire.array(memory,n,-1),trial:wire.array(memory,n,-1),
+        work:0,limit:limit,stopped:false
+    }
+    for i in 0..resources {
+        s.remaining[i] = wire.number(r)
+        wire.ensure(r,s.remaining[i] > 0,"empty resource")
+    }
+    for i in 0..n {
+        r.row = i+1
+        size := wire.number(r)
+        wire.ensure(r,size <= routes-s.start[i],"invalid option count")
+        s.start[i+1] = s.start[i]+size
+        for j in s.start[i]..s.start[i+1] {
+            s.unknown[j] = wire.number(r)
+            s.loss[j] = wire.number(r)
+            s.meters[j] = wire.number(r)
+            width := wire.number(r)
+            wire.ensure(r,s.unknown[j] <= 1 and s.meters[j] > 0,"invalid option cost")
+            wire.ensure(r,width > 0 and width <= count-s.offset[j],"invalid resource count")
+            s.offset[j+1] = s.offset[j]+width
+            prev := -1
+            for k in s.offset[j]..s.offset[j+1] {
+                id := wire.number(r)
+                wire.ensure(r,id > prev and id < resources,"unknown or duplicate resource")
+                s.claims[k] = id
+                prev = id
+            }
+        }
+    }
+    wire.ensure(r,s.start[n] == routes and s.offset[routes] == count,"incomplete assignment input")
+    wire.finish(r)
+    return s
+}
+
+fn available(s: *Search, route: i32) -> bool {
+    for k in s.offset[route]..s.offset[route+1] {
+        if s.remaining[s.claims[k]] == 0 { return false }
+    }
+    return true
+}
+
+fn change(s: *Search, route: i32, delta: i32) {
+    for k in s.offset[route]..s.offset[route+1] {
+        s.remaining[s.claims[k]] += delta
+    }
+}
+
+// Preserve a feasible incumbent even when the search budget is exhausted.
+// Options arrive in stable shortest-first order for the greedy comparison.
+fn seed(s: *Search) {
+    for i in 0..i32(s.best.len) {
+        for j in s.start[i]..s.start[i+1] {
+            if available(s,j) {
+                s.best[i] = j
+                s.greedy[i] = j
+                change(s,j,-1)
+                break
+            }
+        }
+    }
+    for j in s.best { if j >= 0 { change(s,j,1) } }
+}
+
+// Visit the most constrained services first. Solutions and priority comparisons
+// are still indexed by the original service order, never by this permutation.
+fn order_services(s: *Search) {
+    for i in 0..i32(s.order.len) {
+        size := s.start[i+1]-s.start[i]
+        at := i
+        while at > 0 {
+            prev := s.order[at-1]
+            if s.start[prev+1]-s.start[prev] <= size { break }
+            s.order[at] = prev
+            at -= 1
+        }
+        s.order[at] = i
+    }
+}
+
+fn cheaper(s: *Search, a: i32, b: i32) -> bool {
+    if b < 0 { return true }
+    if s.unknown[a] != s.unknown[b] { return s.unknown[a] < s.unknown[b] }
+    if s.loss[a] != s.loss[b] { return s.loss[a] < s.loss[b] }
+    return s.meters[a] < s.meters[b]
+}
+
+// First maximize coverage, then prefer the first differing service in input
+// order. Only compare cost for identical service sets. Use 64-bit sums.
+fn better(s: *Search) -> bool {
+    coverage := 0
+    priority := 0
+    unknown := 0
+    loss := 0i64
+    distance := 0i64
+    for i in 0..i32(s.best.len) {
+        a := s.trial[i]
+        b := s.best[i]
+        if a >= 0 {
+            coverage += 1
+            unknown += s.unknown[a]
+            loss += i64(s.loss[a])
+            distance += i64(s.meters[a])
+            if b < 0 and priority == 0 { priority = 1 }
+        }
+        if b >= 0 {
+            coverage -= 1
+            unknown -= s.unknown[b]
+            loss -= i64(s.loss[b])
+            distance -= i64(s.meters[b])
+            if a < 0 and priority == 0 { priority = -1 }
+        }
+    }
+    if coverage != 0 { return coverage > 0 }
+    if priority != 0 { return priority > 0 }
+    if unknown != 0 { return unknown < 0 }
+    if loss != 0 { return loss < 0 }
+    return distance < 0
+}
+
+fn probe(s: *Search, route: i32) -> bool {
+    if s.work >= s.limit {
+        s.stopped = true
+        return false
+    }
+    s.work += 1
+    return available(s,route)
+}
+
+// Optimistic relaxation. Remaining services can reuse each other's resources.
+// Their independent cheapest routes bound every completion of this prefix.
+fn promising(s: *Search, depth: i32) -> bool {
+    for pos in depth..i32(s.best.len) {
+        i := s.order[pos]
+        s.trial[i] = -1
+        for j in s.start[i]..s.start[i+1] {
+            if probe(s,j) and cheaper(s,j,s.trial[i]) { s.trial[i] = j }
+            if s.stopped { return false }
+        }
+    }
+    return better(s)
+}
+
+fn search(s: *Search, depth: i32) {
+    if not promising(s,depth) { return }
+    if depth == i32(s.best.len) {
+        for i in 0..depth { s.best[i] = s.trial[i] }
+        return
+    }
+    service := s.order[depth]
+    for j in s.start[service]..s.start[service+1] {
+        if probe(s,j) {
+            s.trial[service] = j
+            change(s,j,-1)
+            search(s,depth+1)
+            change(s,j,1)
+        }
+        if s.stopped { return }
+    }
+    // Skipping a service can free multiple resources for the remaining ones.
+    s.trial[service] = -1
+    search(s,depth+1)
+}
+
+fn index(route: i32, first: i32) -> i32 {
+    if route < 0 { return -1 }
+    return route-first
+}
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    text := io.read_all(&memory,0,67108864) else return 1
+    reader := wire.Reader{text:text,offset:0,row:1,table:"assignment"}
+    s := read(&memory,&reader)
+    seed(&s)
+    order_services(&s)
+    search(&s,0)
+    if s.stopped { output.write("limited ") } else { output.write("optimal ") }
+    output.integer(s.work)
+    output.write("\n")
+    for i in 0..i32(s.best.len) {
+        output.integer(index(s.greedy[i],s.start[i]))
+        output.write(" ")
+        output.integer(index(s.best[i],s.start[i]))
+        output.write("\n")
+    }
+    return 0
+}

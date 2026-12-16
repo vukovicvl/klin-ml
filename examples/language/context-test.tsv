@@ -1,0 +1,40 @@
+outage	en	If a contractor accidentally cuts cable T1 during roadworks, how many customers would be affected?
+outage	en	Which services would go offline in the event of a complete failure of duct DU01?
+outage	en	Our crew reported damage to trench TR01 this morning, who would lose their connection?
+outage	en	What would be the impact on subscribers if section F2 suddenly went out of service?
+outage	latn	Ako bager tokom radova prekine kabl T1, koliko bi korisnika ostalo bez usluge na mreži?
+capacity	en	We have a new customer nearby, how many free strands are left on section B1b?
+capacity	en	Could you give me a breakdown of the occupied and available fibres on section E4b today?
+capacity	en	Is there any spare capacity between the two central offices CA and CB for another connection?
+capacity	cyrl	Колико нам је слободних влакана остало на деоници B1a за прикључење нових корисника у овој улици?
+capacity	mixed	Pogledaj stanje na deonici B1b and tell me how many free fibers we have left.
+backup	en	Which backup path for service TRUNK-A could we use during maintenance on the main line?
+backup	en	We need a second independent route for circuit TRUNK-B in case the primary one fails.
+backup	en	Does the current network have a diverse path that could protect the service SOUTH from interruption?
+backup	en	If we need to take the existing link offline, is there an alternate route for TRUNK-A?
+backup	cyrl	Којом резервном трасом можемо да обезбедимо везу SOUTH за време радова на главном правцу?
+trace	en	Can you follow strand 501 from office CA through section T1a and tell me where it ends?
+trace	en	Starting at CC on F1, where does fibre number 49 go after it splits into branches?
+trace	en	From the far end at CB could you trace core 15 back through the section T1b for me?
+trace	latn	Od centrale CA kreni preko deonice T1a i prati vlakno 49 sve do njegovog drugog kraja.
+trace	mixed	Trace fiber 49 od centrale CC preko deonice F1 i reci mi gde se završavaju sve grane.
+corridors	en	Which physical paths between the exchanges CA and CB pass through the same intermediate sites?
+corridors	en	How many distinct routes could a signal take across the network from CA to CB?
+corridors	en	For the pair of offices CB and CA, can you list all the corridors that connect them?
+corridors	en	Do the paths that link CA with CB have any junctions in common along the way?
+corridors	mixed	Za centrale CA i CB can you show me all the routes between these two offices?
+closure	en	Before we open the splice closure J1, which incoming and outgoing cables should we expect to see?
+closure	en	Could you show me how the individual cable sections are connected inside the joint J6?
+closure	en	Which of the trunk cables terminate at the closure J2 and how are they spliced there?
+closure	latn	Koji sve kablovi ulaze u spojnicu J1 i kako su njihova vlakna povezana sa izlaznim kablovima?
+closure	cyrl	Према постојећој евиденцији прикажи ми све деонице каблова које су међусобно повезане у спојници Ј6.
+budget	en	How much optical power should we expect at the receiver at the end of service PON-2?
+budget	en	Once the engineering reserve is taken into account, what margin remains on the link TRUNK-B?
+budget	en	What is the total signal loss in decibels from the transmitter to the receiver on PON-1?
+budget	en	For our existing circuit TRUNK-A, could you work out the optical budget over its entire length?
+budget	latn	Kolika je očekivana snaga na prijemniku kada se uračunaju svi gubici na optičkoj vezi PON-1?
+other	en	Please allocate the last free strand on section B1b to the new customer on our waiting list.
+other	en	When will the field team arrive to repair the damage to cable T1 reported yesterday?
+other	en	Can you email a copy of the splice table for closure J1 to the maintenance team?
+other	cyrl	Резервиши ми прво слободно влакно на деоници B1b за новог корисника који сутра добија прикључак.
+other	mixed	Please change the name of cable T1 u našoj evidenciji pre nego što ekipa izađe na teren.

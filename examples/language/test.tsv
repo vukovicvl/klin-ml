@@ -1,0 +1,32 @@
+outage	latn	Na koje korisnike utiče prekid kabla T1
+outage	cyrl	Ко остаје без услуге ако се пресече ров TR01
+outage	en	Which services go down if cable F is cut
+outage	mixed	Koliko korisnika gubi vezu zbog outage na T1
+capacity	latn	Koji je broj slobodnih vlakana na deonici B1b
+capacity	cyrl	Има ли још слободних влакана од CA до CB
+capacity	en	How much free capacity is left on E4b
+capacity	mixed	Ima li još free vlakana na B1b
+backup	latn	Kojom rezervnom trasom može da ide usluga TRUNK-B
+backup	cyrl	Да ли постоји алтернативна траса за SOUTH
+backup	en	Suggest a separate backup path for TRUNK-A
+backup	mixed	Može li backup ruta za PON-2
+trace	latn	Isprati vlakno 15 od CA preko T1a do kraja
+trace	cyrl	На који чвор стиже влакно 2 из CA преко B1a
+trace	en	Follow fiber 501 through T1b starting at CB
+trace	mixed	Pokaži gde ide fiber 49 iz CC kroz F1
+corridors	latn	Koliko različitih trasa postoji od CA do CB
+corridors	cyrl	Којим путевима су повезане централе CA и CB
+corridors	en	Which routes connect centers CA and CB
+corridors	mixed	Show sve koridore koji povezuju CA i CB
+closure	latn	Koji sve kablovi prolaze kroz spojnicu J1
+closure	cyrl	Дај списак деоница на спојници Ј6
+closure	en	Which cables enter the junction at J1
+closure	mixed	Koji su kablovi u splice closure J2
+budget	latn	Kolika je prijemna snaga za uslugu TRUNK-B
+budget	cyrl	Колики је укупни оптички губитак за PON-1
+budget	en	What is the remaining power margin on SOUTH
+budget	mixed	Izračunaj optical loss za servis PON-2
+other	latn	Rezerviši slobodna vlakna na B1b
+other	cyrl	Обриши све податке о спојници Ј1
+other	en	Can you change the backup route for TRUNK-A
+other	mixed	Koliko košta backup za service SOUTH

@@ -1,0 +1,64 @@
+outage	latn	Ko sve ostaje bez veze kad pukne kabl T1
+outage	latn	Koliko je korisnika pogođeno prekidom rova TR01
+outage	cyrl	Које услуге погађа квар кабла Т1
+outage	cyrl	Симулирај прекид на деоници F2
+outage	en	Which customers are affected when cable T1 breaks
+outage	en	Show the impact of a cut on trench TR01
+outage	mixed	Ko ostaje bez servisa posle cable cut T1
+outage	mixed	Show pogođene korisnike za prekid kabla F
+capacity	latn	Pokaži slobodna i zauzeta vlakna na B1b
+capacity	latn	Koliko je još slobodnih vlakana između CA i CB
+capacity	cyrl	Која су слободна влакна на деоници B1b
+capacity	cyrl	Да ли има слободних влакана између CA и CB
+capacity	en	Show me the available fibers on B1b
+capacity	en	List free strands between CA and CB
+capacity	mixed	Pronađi free fibers na B1b
+capacity	mixed	Show kapacitet deonice E4b
+backup	latn	Ima li nezavisne rezerve za TRUNK-A
+backup	latn	Predloži rezervnu trasu za servis SOUTH
+backup	cyrl	Који је резервни пут за TRUNK-B
+backup	cyrl	Пронађи алтернативни правац за PON-1
+backup	en	Which backup route can protect TRUNK-A
+backup	en	Find an independent path for service TRUNK-B
+backup	mixed	Da li postoji backup za SOUTH
+backup	mixed	Show rezervnu putanju za TRUNK-A
+trace	latn	Pokaži putanju vlakna 501 od CA kroz T1a
+trace	latn	Kuda vodi vlakno 49 iz CC kroz F1
+trace	cyrl	Прати влакно 15 од CA кроз T1a
+trace	cyrl	Где завршава влакно 1 на деоници D1 из U1
+trace	en	Trace strand 501 starting from CA via T1a
+trace	en	Where does fiber 49 from CC on F1 go
+trace	mixed	Prati fiber broj 2 iz CA na B1a
+trace	mixed	Follow vlakno 501 iz CB kroz T1b
+corridors	latn	Koje putanje postoje od CA do CB
+corridors	latn	Pokaži različite trase između CA i CB
+corridors	cyrl	Колико коридора повезује CA и CB
+corridors	cyrl	Који чворови су заједнички за све путеве између CA и CB
+corridors	en	List the routes between CA and CB
+corridors	en	Show all corridors linking CA to CB
+corridors	mixed	Prikaži fiber routes od CA do CB
+corridors	mixed	How many trasa ima između CA i CB
+closure	latn	Izlistaj kablove na spojnici J1
+closure	latn	Koje deonice su spojene u čvoru J2
+closure	cyrl	Који каблови се састају у спојници Ј1
+closure	cyrl	Покажи све спојеве у чвору Ј6
+closure	en	List cables going into closure J1
+closure	en	Show the connected sections at junction J2
+closure	mixed	Koje veze ima splice closure J1
+closure	mixed	Prikaži cables u čvoru J2
+budget	latn	Izračunaj ukupno slabljenje za vezu PON-1
+budget	latn	Pokaži optički budžet servisa TRUNK-A
+budget	cyrl	Израчунај оптичке губитке за PON-2
+budget	cyrl	Колика је резерва снаге на PON-1
+budget	en	Compute the optical power budget of PON-1
+budget	en	Show received power for service TRUNK-A
+budget	mixed	Koliki je optical budget na PON-1
+budget	mixed	Prikaži link loss za PON-2
+other	latn	Obriši rezervu na kablu T1
+other	latn	Koliko košta usluga PON-1
+other	cyrl	Измени број влакна у спојници Ј1
+other	cyrl	Када стиже екипа
+other	en	Please delete the routes for TRUNK-A
+other	en	What is the price of a new fiber
+other	mixed	Promeni service name za TRUNK-A
+other	mixed	Restartuj cable modem

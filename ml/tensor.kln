@@ -1,0 +1,139 @@
+module ml.tensor
+
+extern "c" fn expf(x: f32) -> f32
+extern "c" fn logf(x: f32) -> f32
+extern "c" fn sqrtf(x: f32) -> f32
+extern "c" fn tanhf(x: f32) -> f32
+extern "c" fn abort()
+
+// Internal dimension errors must be caught even in a release build.
+pub fn require(condition: bool) {
+    if not condition { abort() }
+}
+
+pub fn finite(x: f32) -> bool {
+    return ((*u32(&x)).* & 0x7f800000u32) != 0x7f800000u32
+}
+
+pub fn dot(a: []f32, b: []f32) -> f32 {
+    require(a.len == b.len)
+    sum := 0.0f32
+    for i in 0..a.len { sum += a[i] * b[i] }
+    return sum
+}
+
+// X[rows,inputs] times W[outputs,inputs] transposed. Output must be disjoint.
+fn rows(x: []f32, w: []f32, y: []f32, inputs: i32, outputs: i32) -> i32 {
+    require(inputs > 0 and outputs > 0)
+    require(w.len == u64(inputs) * u64(outputs) and w.len <= 2147483647)
+    require(x.len <= 2147483647 and y.len <= 2147483647)
+    count := x.len / u64(inputs)
+    require(x.len == count * u64(inputs) and y.len == count * u64(outputs))
+    return i32(count)
+}
+
+pub fn linear(x: []f32, w: []f32, y: []f32, inputs: i32, outputs: i32) {
+    count := rows(x,w,y,inputs,outputs)
+    for i in 0..count {
+        base := i*inputs
+        for j in 0..outputs {
+            offset := j*inputs
+            sum := 0.0f32
+            for k in 0..inputs { sum += x[base+k]*w[offset+k] }
+            y[i*outputs+j] = sum
+        }
+    }
+}
+
+// Both gradients accumulate so multiple branches and batch items can share them.
+pub fn linear_backward(x: []f32, w: []f32, dy: []f32, dx: []f32, dw: []f32, inputs: i32, outputs: i32) {
+    count := rows(x,w,dy,inputs,outputs)
+    require(x.len == dx.len and w.len == dw.len)
+    for i in 0..count {
+        base := i*inputs
+        for j in 0..outputs {
+            delta := dy[i*outputs+j]
+            offset := j*inputs
+            for k in 0..inputs {
+                dx[base+k] += delta*w[offset+k]
+                dw[offset+k] += delta*x[base+k]
+            }
+        }
+    }
+}
+
+// The returned value is log(sum(exp(x - max(x)))) for stable cross entropy.
+pub fn softmax(x: []f32) -> f32 {
+    require(x.len > 0)
+    peak := x[0]
+    for value in x {
+        if value > peak { peak = value }
+    }
+    total := 0.0f32
+    for i in 0..x.len {
+        x[i] = expf(x[i] - peak)
+        total += x[i]
+    }
+    require(finite(total) and total > 0.0f32)
+    for i in 0..x.len { x[i] /= total }
+    return logf(total)
+}
+
+pub fn argmax(x: []f32) -> i32 {
+    require(x.len > 0 and x.len <= 2147483647)
+    best := 0
+    for i in 1..i32(x.len) {
+        if x[i] > x[best] { best = i }
+    }
+    return best
+}
+
+// Overwrites logits with probabilities. Compute the loss before tiny probabilities underflow.
+pub fn cross_entropy(logits: []f32, target: i32) -> f32 {
+    require(target >= 0 and u64(target) < logits.len)
+    gap := logits[argmax(logits)] - logits[target]
+    return gap + softmax(logits)
+}
+
+pub fn activate(x: []f32) {
+    for i in 0..x.len { x[i] = tanhf(x[i]) }
+}
+
+pub fn activate_backward(activated: []f32, gradient: []f32) {
+    require(activated.len == gradient.len)
+    for i in 0..gradient.len { gradient[i] *= 1.0f32 - activated[i]*activated[i] }
+}
+
+pub fn add(x: []f32, y: []f32) {
+    require(x.len == y.len)
+    for i in 0..x.len { x[i] += y[i] }
+}
+
+fn inverse_rms(x: []f32) -> f32 {
+    return 1.0f32 / sqrtf(dot(x,x)/f32(x.len) + 0.00001f32)
+}
+
+pub fn rms_norm(x: []f32, gain: []f32, y: []f32) {
+    require(gain.len > 0 and x.len == y.len and x.len % gain.len == 0)
+    for row in 0..x.len/gain.len {
+        base := row*gain.len
+        inverse := inverse_rms(x[base..base+gain.len])
+        for j in 0..gain.len { y[base+j] = x[base+j]*inverse*gain[j] }
+    }
+}
+
+pub fn rms_backward(x: []f32, gain: []f32, dy: []f32, dx: []f32, dg: []f32) {
+    require(gain.len > 0 and x.len == dy.len and x.len % gain.len == 0)
+    require(dx.len == x.len and dg.len == gain.len)
+    for row in 0..x.len/gain.len {
+        base := row*gain.len
+        inverse := inverse_rms(x[base..base+gain.len])
+        projection := 0.0f32
+        for j in 0..gain.len { projection += dy[base+j]*gain[j]*x[base+j] }
+        correction := projection*inverse*inverse/f32(gain.len)
+        for j in 0..gain.len {
+            dx[base+j] += inverse*(gain[j]*dy[base+j] - x[base+j]*correction)
+            dg[j] += dy[base+j]*x[base+j]*inverse
+        }
+    }
+}

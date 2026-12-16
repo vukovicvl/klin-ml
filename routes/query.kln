@@ -1,0 +1,65 @@
+module routes.query
+import routes.topology
+import ml.output
+
+pub struct Query { route: topology.Route, start: i32 }
+
+fn whitespace(byte: u8) -> bool {
+    return byte == 32 or byte == 9 or byte == 10 or byte == 13
+}
+
+fn decode(text: str, row: *topology.Splice) -> bool {
+    if text.len != 8 { return false }
+    used: [8]bool
+    for i in 0..8 {
+        byte := text[i]
+        if byte == '-' {
+            row.links[i] = 8
+            continue
+        }
+        if byte < '1' or byte > '8' { return false }
+        id := i32(byte)-49
+        if used[id] { return false }
+        used[id] = true
+        row.links[i] = id
+    }
+    return true
+}
+
+// Each eight-character word lists S[1] through S[8]. The first word is the ingress.
+pub fn parse(text: str) -> ?Query {
+    result := Query{}
+    result.start = -1
+    cursor := 0u64
+    while cursor < text.len {
+        if whitespace(text[cursor]) {
+            cursor += 1
+            continue
+        }
+        begin := cursor
+        while cursor < text.len and not whitespace(text[cursor]) { cursor += 1 }
+        word := text[begin..cursor]
+        if result.start < 0 {
+            if word.len != 1 or word[0] < '1' or word[0] > '8' { return nothing }
+            result.start = i32(word[0])-49
+            continue
+        }
+        index := result.route.count
+        if index >= 8 { return nothing }
+        if not decode(word,&result.route.rows[index]) { return nothing }
+        result.route.count += 1
+    }
+    if result.route.count < 2 { return nothing }
+    return ?Query(result)
+}
+
+pub fn print_path(label: str, path: *topology.Path) {
+    output.write(label)
+    output.integer(path.fibers[0]+1)
+    for i in 1..path.steps+1 {
+        output.write(" -> ")
+        if path.fibers[i] == 8 { output.write("-") }
+        else { output.integer(path.fibers[i]+1) }
+    }
+    output.write("\n")
+}

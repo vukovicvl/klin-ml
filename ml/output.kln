@@ -1,0 +1,30 @@
+module ml.output
+import std.arena
+import std.io
+import std.fmt
+import ml.tensor
+
+extern struct Time { seconds: i64, nanos: i64 }
+extern "c" fn clock_gettime(clock: i32, value: *Time) -> i32
+
+pub fn now() -> f64 {
+    value := Time{}
+    tensor.require(clock_gettime(1,&value) == 0)
+    return f64(value.seconds) + f64(value.nanos)*1e-9
+}
+
+pub fn write(text: str) {
+    io.print(text) else { tensor.require(false) }
+}
+
+pub fn integer(number: i32) {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    write(fmt.signed(&memory,i64(number)) orelse "?")
+}
+
+pub fn decimal(number: f64) {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    write(fmt.float32(&memory,f32(number)) orelse "?")
+}

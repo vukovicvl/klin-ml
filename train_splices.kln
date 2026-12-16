@@ -1,0 +1,32 @@
+import gis.synthetic
+import gis.patterns
+import ml.optim
+import ml.output
+import transformer.model
+
+fn main() -> i32 {
+    weights: model.Parameters
+    model.initialize(&weights,20261216u32)
+    first: model.Parameters
+    second: model.Parameters
+    state := optim.init(first.values[..],second.values[..])
+    seed := 41383u32
+    total := 0.0f32
+    for step in 1..401 {
+        total += synthetic.batch(&weights,&state,&seed)
+        if step%100 != 0 { continue }
+        output.write("step=")
+        output.integer(step)
+        output.write(" mean_loss=")
+        output.decimal(f64(total)/100.0)
+        output.write("\n")
+        total = 0.0f32
+    }
+    if not patterns.save(&weights) {
+        output.write("Cannot save splice model\n")
+        return 1
+    }
+    output.write(patterns.path())
+    output.write("\n")
+    return 0
+}

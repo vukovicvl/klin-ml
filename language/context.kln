@@ -1,0 +1,151 @@
+module language.context
+import language.bpe
+import language.classifier
+import transformer.block
+import transformer.storage
+import ml.tensor
+import ml.optim
+
+// Lookup table [768,24], positions [24,24], one readout vector, three
+// 24-wide blocks of 4656 parameters, RMS gain and an eight-way output.
+pub struct Parameters { values: [33216]f32 }
+pub struct Bundle { rules: bpe.Rules, weights: Parameters }
+pub struct Cache {
+    states: [4][576]f32
+    layers: [3][6912]f32
+    normalized: [24]f32
+    logits: [8]f32
+}
+
+fn layer(w: *Parameters, depth: i32) -> []f32 {
+    start := 19032+depth*4656
+    return w.values[start..start+4656]
+}
+
+pub fn initialize(w: *Parameters, seed: u32) {
+    for i in 0..33216 {
+        value := f32(optim.next(&seed) >> 8)/16777216.0f32
+        w.values[i] = (value-0.5f32)*0.48f32
+    }
+    for i in 0..3 { block.reset_gains(layer(w,i),24) }
+    for i in 33000..33024 { w.values[i] = 1.0f32 }
+}
+
+fn embed(w: *Parameters, q: *classifier.Query, x: []f32) {
+    for i in 0..q.words {
+        count := q.offsets[i+1]-q.offsets[i]
+        for k in 0..24 { x[i*24+k] = w.values[18432+24*i+k] }
+        for j in q.offsets[i]..q.offsets[i+1] {
+            offset := 24*q.pieces[j]
+            for k in 0..24 { x[24*i+k] += w.values[offset+k]/f32(count) }
+        }
+    }
+    end := q.words*24
+    for k in 0..24 { x[end+k] = w.values[19008+k]+w.values[18432+end+k] }
+}
+
+pub fn forward(w: *Parameters, q: *classifier.Query, cache: *Cache) -> []f32 {
+    tensor.require(q.words > 0 and q.words <= 23)
+    size := 24*(q.words+1)
+    embed(w,q,cache.states[0][..size])
+    for depth in 0..3 {
+        block.forward(layer(w,depth),cache.layers[depth][..],cache.states[depth][..size],cache.states[depth+1][..size],24,3)
+    }
+    // Only the final position is queried by the classifier.
+    tensor.rms_norm(cache.states[3][size-24..size],w.values[33000..33024],cache.normalized[..])
+    tensor.linear(cache.normalized[..],w.values[33024..],cache.logits[..],24,8)
+    return cache.logits[..]
+}
+
+fn scatter(g: *Parameters, q: *classifier.Query, delta: []f32) {
+    for i in 0..delta.len { g.values[18432u64+i] += delta[i] }
+    for k in 0..24 { g.values[19008+k] += delta[q.words*24+k] }
+    for i in 0..q.words {
+        count := q.offsets[i+1]-q.offsets[i]
+        for j in q.offsets[i]..q.offsets[i+1] {
+            offset := 24*q.pieces[j]
+            for k in 0..24 { g.values[offset+k] += delta[24*i+k]/f32(count) }
+        }
+    }
+}
+
+pub fn sample(w: *Parameters, q: *classifier.Query, label: i32, g: *Parameters) -> f32 {
+    return sample_classes(w,q,label,g,8)
+}
+
+pub fn sample_classes(w: *Parameters, q: *classifier.Query, label: i32, g: *Parameters, classes: i32) -> f32 {
+    tensor.require(classes > 1 and classes <= 8)
+    cache: Cache
+    scores := forward(w,q,&cache)[..classes]
+    loss := tensor.cross_entropy(scores,label)
+    scores[label] -= 1.0f32
+    size := 24*(q.words+1)
+    dnorm: [24]f32
+    delta: [576]f32
+    end := 33024+24*classes
+    tensor.linear_backward(cache.normalized[..],w.values[33024..end],scores,dnorm[..],g.values[33024..end],24,classes)
+    tensor.rms_backward(cache.states[3][size-24..size],w.values[33000..33024],dnorm[..],delta[size-24..size],g.values[33000..33024])
+    scratch: [4608]f32
+    for i in 0..3 {
+        depth := 2-i
+        block.backward(layer(w,depth),layer(g,depth),cache.layers[depth][..],cache.states[depth][..size],delta[..size],24,3,scratch[..])
+    }
+    scatter(g,q,delta[..size])
+    return loss
+}
+
+fn bytes(bundle: *Bundle) -> []u8 {
+    // No pointers. Check the compiler's struct stride before writing.
+    pair: [2]Bundle
+    a := &pair[0]
+    b := &pair[1]
+    tensor.require((*u64(&b)).* - (*u64(&a)).* == 136964)
+    raw := *[136964]u8(bundle)
+    return raw.*[..]
+}
+
+pub fn path(candidate: bool) -> str {
+    if candidate { return "models/language-v8-candidate.bin" }
+    return "models/language-v8.bin"
+}
+
+fn valid(bundle: *Bundle) -> bool {
+    if not bpe.valid(&bundle.rules) { return false }
+    for v in bundle.weights.values[..] {
+        if not tensor.finite(v) or v < -100.0f32 or v > 100.0f32 { return false }
+    }
+    return true
+}
+
+pub fn save(bundle: *Bundle, candidate: bool) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),path(candidate),"KLINML-LANGUAGE-v8\n")
+}
+
+pub fn load(bundle: *Bundle, candidate: bool) -> bool {
+    return storage.load_bytes(bytes(bundle),path(candidate),"KLINML-LANGUAGE-v8\n") and valid(bundle)
+}
+
+// The workflow classifier shares the encoder layout, never the intent file.
+pub fn save_workflow(bundle: *Bundle) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),"models/workflows-v10.bin","KLINML-WORKFLOWS-v10\n")
+}
+
+pub fn load_workflow(bundle: *Bundle) -> bool {
+    return storage.load_bytes(bytes(bundle),"models/workflows-v10.bin","KLINML-WORKFLOWS-v10\n") and valid(bundle)
+}
+
+pub fn save_plan(bundle: *Bundle) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),"models/plans-v11.bin","KLINML-PLANS-v11\n")
+}
+
+pub fn load_plan(bundle: *Bundle) -> bool {
+    return storage.load_bytes(bytes(bundle),"models/plans-v11.bin","KLINML-PLANS-v11\n") and valid(bundle)
+}
+
+pub fn save_recovery(bundle: *Bundle) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),"models/recovery-v12.bin","KLINML-RECOVERY-v12\n")
+}
+
+pub fn load_recovery(bundle: *Bundle) -> bool {
+    return storage.load_bytes(bytes(bundle),"models/recovery-v12.bin","KLINML-RECOVERY-v12\n") and valid(bundle)
+}

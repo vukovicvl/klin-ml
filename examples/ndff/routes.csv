@@ -1,0 +1,4 @@
+source,destination,length_m
+N1,N2,411000
+N2,N3,148000
+N3,N1,301000

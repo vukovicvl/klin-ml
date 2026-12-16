@@ -1,0 +1,73 @@
+module ports.task
+import ports.data
+import transformer.model
+import ml.tensor
+import ml.optim
+
+pub struct Metrics { count: i32, correct: i32, loss: f64 }
+
+// Learn all next tokens. The answer carries weight 1, the remaining
+// eleven targets together carry weight 0.25. Logits are scratch storage.
+pub fn objective(logits: []f32, example: *data.Record, gradient: []f32) -> f32 {
+    tensor.require(logits.len == 192 and gradient.len == 192)
+    total := 0.0f32
+    for i in 0..12 {
+        target := example.tokens[i+1]
+        row := logits[i*16..i*16+16]
+        factor := 0.25f32/11.0f32
+        if i == 10 { factor = 1.0f32 }
+        total += factor*tensor.cross_entropy(row,target)
+        for j in 0..16 { gradient[i*16+j] = factor*row[j] }
+        gradient[i*16+target] -= factor
+    }
+    return total
+}
+
+pub fn sample(parameters: *model.Parameters, example: *data.Record, cache: *model.Cache, gradient: *model.Parameters) -> f32 {
+    tokens := example.tokens[..12]
+    model.forward(parameters,tokens,cache)
+    dlogits: [192]f32
+    loss := objective(cache.logits[..],example,dlogits[..])
+    model.backward(parameters,tokens,cache,dlogits[..],gradient)
+    return loss
+}
+
+pub fn batch(parameters: *model.Parameters, dataset: *data.Dataset, seed: *u32, state: *optim.Adam, rate: f32) -> f32 {
+    tensor.require(dataset.count > 0 and dataset.count <= 1680)
+    gradient: model.Parameters
+    cache: model.Cache
+    loss := 0.0f32
+    for i in 0..8 {
+        index := optim.next(seed)%u32(dataset.count)
+        fiber := i32(optim.next(seed)%4)
+        word := 12 + i32(optim.next(seed)%2)
+        example := data.record(dataset.maps[index],fiber,word)
+        loss += sample(parameters,&example,&cache,&gradient)
+    }
+    optim.step(state,parameters.values[..],gradient.values[..],8,rate)
+    return loss/8.0f32
+}
+
+pub fn predict(parameters: *model.Parameters, example: *data.Record, cache: *model.Cache) -> i32 {
+    model.forward(parameters,example.tokens[..11],cache)
+    return tensor.argmax(cache.logits[160..176])
+}
+
+// Score every fiber and both question words, including non-port logits in the competition.
+pub fn evaluate(parameters: *model.Parameters, dataset: *data.Dataset) -> Metrics {
+    result := Metrics{}
+    cache: model.Cache
+    for i in 0..dataset.count {
+        for j in 0..4 {
+            for word in 12..14 {
+                example := data.record(dataset.maps[i],j,word)
+                guess := predict(parameters,&example,&cache)
+                answer := example.tokens[11]
+                if guess == answer { result.correct += 1 }
+                result.loss += f64(tensor.cross_entropy(cache.logits[160..176],answer))
+                result.count += 1
+            }
+        }
+    }
+    return result
+}

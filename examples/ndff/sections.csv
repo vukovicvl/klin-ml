@@ -1,0 +1,4 @@
+id,cable,start,end,fibers,length_m
+S1,L1,N1,H1,2,282000
+S2,L2,N2,H1,2,129000
+S3,L3,N3,H1,2,19000

@@ -1,0 +1,108 @@
+import language.classifier
+import language.context
+import language.english
+import ml.optim
+import ml.tensor
+import ml.output
+import std.arena
+import std.io
+
+// Each head starts from the original 0.8 encoder and vocabulary.
+fn train(bundle: *context.Bundle, text: str, command: u8, classes: i32) -> bool {
+    if not context.load(bundle,false) { return false }
+    size := 200*classes
+    queries: [1200]classifier.Query
+    labels: [1200]i32
+    counts: [6]i32
+    pos := 0u64
+    for i in 0..size {
+        end := pos
+        while end < text.len and text[end] != 10 { end += 1 }
+        if end >= text.len or end-pos < 3 or text[pos+1] != 9 { return false }
+        label := i32(text[pos])-48
+        if label < 0 or label >= classes { return false }
+        if not classifier.prepare_limit(&bundle.rules,text[pos+2..end],&queries[i],23) { return false }
+        labels[i] = label
+        counts[label] += 1
+        pos = end+1
+    }
+    if pos != text.len { return false }
+    for i in 0..classes { if counts[i] != 200 { return false } }
+    seed := 10131u32
+    first: context.Parameters
+    second: context.Parameters
+    gradient: context.Parameters
+    w := &bundle.weights
+    for i in 33024..33216 { w.values[i] = 0.0f32 }
+    adam := optim.init(first.values[..],second.values[..])
+    order: [1200]i32
+    for epoch in 0..5 {
+        english.shuffle(order[..size],&seed)
+        total := 0.0f32
+        rate := 0.0012f32
+        if epoch >= 3 { rate = 0.0004f32 }
+        for batch in 0..size/8 {
+            for j in 0..8 {
+                at := order[batch*8+j]
+                total += context.sample_classes(w,&queries[at],labels[at],&gradient,classes)
+            }
+            optim.step(&adam,w.values[..],gradient.values[..],8,rate)
+        }
+        output.write("epoch=")
+        output.integer(epoch+1)
+        output.write(" mean_loss=")
+        output.decimal(f64(total)/f64(size))
+        output.write("\n")
+    }
+    if command == 'R' { return context.save_recovery(bundle) }
+    if command == 'A' { return context.save_plan(bundle) }
+    return context.save_workflow(bundle)
+}
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    text := io.read_all(&memory,0,300000) else return 1
+    if text.len <= 2 or text[1] != 10 { return 1 }
+    bundle: context.Bundle
+    classes := 5
+    if text[0] == 'R' or text[0] == 'G' { classes = 6 }
+    if text[0] == 'T' or text[0] == 'A' or text[0] == 'R' {
+        if train(&bundle,text[2..],text[0],classes) { return 0 }
+        _ = io.write_all(2,"Invalid training set or missing language-v8.bin\n")
+        return 1
+    }
+    if text[0] == 'G' {
+        if not context.load_recovery(&bundle) {
+            _ = io.write_all(2,"Missing or invalid models/recovery-v12.bin\n")
+            return 1
+        }
+    } else if text[0] == 'C' {
+        if not context.load_plan(&bundle) {
+            _ = io.write_all(2,"Missing or invalid models/plans-v11.bin\n")
+            return 1
+        }
+    } else if text[0] == 'P' {
+        if not context.load_workflow(&bundle) {
+            _ = io.write_all(2,"Missing or invalid models/workflows-v10.bin\n")
+            return 1
+        }
+    } else { return 1 }
+    pos := 2u64
+    query: classifier.Query
+    cache: context.Cache
+    while pos < text.len {
+        end := pos
+        while end < text.len and text[end] != 10 { end += 1 }
+        if not classifier.prepare_limit(&bundle.rules,text[pos..end],&query,23) { return 1 }
+        scores := context.forward(&bundle.weights,&query,&cache)[..classes]
+        _ = tensor.softmax(scores)
+        label := tensor.argmax(scores)
+        output.integer(label)
+        output.write(" ")
+        output.decimal(f64(scores[label]))
+        output.write("\n")
+        pos = end+1
+    }
+    return 0
+}

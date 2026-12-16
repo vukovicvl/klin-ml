@@ -1,0 +1,6 @@
+id,customer,source,section,fiber,destination,last_section,last_fiber
+AB-1,Metro,CA,K1a,300,CB,K1d,301
+CD-1,North,CC,K2a,200,CD,K2d,200
+AD-1,Metro,CA,K1a,450,CD,K2d,127
+AB-2,East,CB,K1d,722,CA,K1a,722
+CB-1,West,CC,K2a,27,CB,K1d,459

@@ -1,0 +1,51 @@
+module language.english
+import language.classifier
+import ml.optim
+import ml.output
+import ml.tensor
+
+// Shuffle all examples once per epoch. Proportions in the corpus are also
+// the exact proportions presented to Adam, including the short questions.
+pub fn shuffle(order: []i32, seed: *u32) {
+    n := i32(order.len)
+    for i in 0..n { order[i] = i }
+    while n > 1 {
+        other := optim.next(seed)%u32(n)
+        n -= 1
+        value := order[n]
+        order[n] = order[other]
+        order[other] = value
+    }
+}
+
+pub fn fit(w: *classifier.Parameters, queries: []classifier.Query, labels: []i32) {
+    tensor.require(queries.len == labels.len and queries.len == 3200)
+    classifier.initialize(w,7051u32)
+    first: classifier.Parameters
+    second: classifier.Parameters
+    core := optim.init(first.decoder.values[..],second.decoder.values[..])
+    table := optim.init(first.table.values[..],second.table.values[..])
+    gradient: classifier.Parameters
+    order: [3200]i32
+    seed := 70491u32
+    for epoch in 0..6 {
+        shuffle(order[..],&seed)
+        rate := 0.0025f32
+        if epoch >= 4 { rate = 0.0008f32 }
+        total := 0.0f32
+        for batch in 0..400 {
+            for offset in 0..8 {
+                j := order[batch*8+offset]
+                query := classifier.shorter(&queries[j],&seed)
+                total += classifier.sample(w,&query,labels[j],&gradient)
+            }
+            optim.step(&core,w.decoder.values[..],gradient.decoder.values[..],8,rate)
+            optim.step(&table,w.table.values[..],gradient.table.values[..],8,rate)
+        }
+        output.write("epoch=")
+        output.integer(epoch+1)
+        output.write(" mean_loss=")
+        output.decimal(f64(total)/3200.0)
+        output.write("\n")
+    }
+}

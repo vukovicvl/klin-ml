@@ -1,0 +1,50 @@
+restore	en	resilience	If cable T1 breaks, which services are affected and which independent backup paths are available?
+restore	en	resilience	Who would go offline after a cut on section T1a and how could we restore their service?
+restore	en	resilience	Can we reroute all affected services without sharing a trench if cable T1 fails?
+restore	en	resilience	Plan the recovery of every circuit impacted by a fault on trench TR01.
+restore	en	resilience	Which users lose connectivity if T1 breaks and are there backup routes with enough optical margin?
+restore	en	resilience	What backup options do we have for a failure of fiber 15 on T1a?
+restore	en	resilience	If the main duct DU01 fails show affected customers and find backup paths.
+restore	latn	resilience	Ako pukne kabl T1, koji korisnici ostaju bez veze i koje su rezervne trase?
+restore	cyrl	resilience	Ко губи везу ако се прекине кабл T1 и како можемо да обновимо услуге?
+restore	mixed	resilience	Ko ostaje bez servisa ako pukne T1 and which backup routes are available?
+inspect	en	trunks	Check J20 for suspicious splices.
+inspect	en	transport	Can you flag the unusual splices inside closure J1?
+inspect	en	resilience	Look for any swapped fibers in the splice records at J2.
+inspect	en	trunks	Please review all the fiber connections at J20 for errors.
+inspect	en	trunks	Are there suspicious cable joins in J20?
+inspect	en	transport	Which cables enter J1 and do any splices look wrong?
+inspect	en	resilience	Audit the splice records at J1 for incorrect mappings.
+inspect	latn	resilience	Da li u spojnici J1 postoje sumnjivi spojevi?
+inspect	cyrl	trunks	Провери да ли у спојници J20 има погрешних спојева.
+inspect	mixed	trunks	Please check sumnjive spojeve u spojnici J20.
+peer	en	trunks	At J20 which fiber should we connect to K1b number 500?
+peer	en	trunks	Can you suggest a missing peer for fiber 500 from K1b inside closure J20?
+peer	en	trunks	What is the likely connection for strand 77 on K2c at J20?
+peer	en	trunks	At closure J20 which strand should be spliced to fiber 300 of K1b?
+peer	en	transport	Predict the correct peer for strand 145 of section T2a in closure J1.
+peer	en	resilience	Check the splice for fiber 300 of T1a at J1.
+peer	en	trunks	Which missing splice would you suggest for fiber 500 on section K1b at J20?
+peer	latn	trunks	Proveri sa kojim vlaknom treba spojiti vlakno 500 na K1b u spojnici J20?
+peer	cyrl	trunks	Предложи други крај за влакно број 500 на деоници K1b у спојници J20.
+peer	mixed	trunks	Find the missing peer za vlakno 500 iz K1b u J20.
+corridor_review	en	trunks	Analyze all transport cables between central offices CA and CD, identify suspicious splices and suggest alternative fiber routes.
+corridor_review	en	trunks	Which routes link CA to CD and do they contain any suspicious splices?
+corridor_review	en	trunks	Check the splices along the paths that connect CA and CB.
+corridor_review	en	resilience	Review the splices between CA and CB and suggest backup routes.
+corridor_review	en	transport	Look for suspicious joins across all paths between CC and CB.
+corridor_review	en	transport	Inspect the fiber corridors linking CA with CC and check for splice errors.
+corridor_review	en	trunks	Which splices should we review along the route from CA to CD?
+corridor_review	latn	trunks	Proveri sve trase od CA do CD i pronađi sumnjive spojeve na njima.
+corridor_review	cyrl	trunks	Анализирај трасе између централа CA и CB и провери све спојеве.
+corridor_review	mixed	resilience	Check all paths između CA i CB and review the splices.
+single	en	resilience	What happens to active subscribers when cable T1 fails?
+single	en	resilience	How many unused strands are there on B1b?
+single	en	trunks	Trace fiber 500 from CA through K1a.
+single	en	resilience	Which protection paths exist for TRUNK-B today?
+single	en	trunks	List the sections inside closure J20.
+single	en	trunks	Show every corridor between the offices CA and CD.
+single	en	resilience	What optical margin should we expect for PON-1?
+single	latn	resilience	Ko ostaje bez pristupa kad se prekine kabl T1?
+single	cyrl	trunks	Наведи каблове у спојници J20.
+single	mixed	resilience	Show mi slobodne fibers na B1b.

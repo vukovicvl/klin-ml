@@ -1,0 +1,64 @@
+# One family per line. English network operations, both US and UK terminology.
+outage [Who|Which subscribers|Which customers|How many users] [would lose service|would be disconnected|would be affected|lose access] [if {K7} failed|if we cut {K7}|if {K7} breaks|if duct {DU8} fails]
+outage [What happens|What is the impact|Which links go down|Who goes offline] [if we lose|if we damage|if we sever|if there is a break in] [cable {K7}|section {X9a}|duct {DU8}|trench {TR9}]
+outage [List|Show me|Count|Identify] [disconnected customers|affected users|impacted circuits|affected services] [after a break in|after damage to|after losing|following the loss of] [cable {K7}|section {X9a}|trench {TR9}]
+outage [Simulate|Evaluate|Assess|Report] [a cut|a fault|an outage|a break] [on cable {K7}|on {X9a}|at {J8}|on fiber 7 of {X9a}]
+outage [Does|Would] [a fault at {J8}|a break in {K7}|cutting {K7}|losing {K7}] [affect any circuits|disconnect customers|impact any services|cause an outage]
+outage [Cable cut|Failure impact|Service impact|Outage report|Affected circuits|Broken cable|Duct failure|Lost connections|Network outage] {K7}
+outage [If {K7} is severed|When {K7} fails|In case of a cut on {K7}] [who is affected|which services drop|how many customers lose service|what goes offline]
+outage [Who loses service|Which circuits are down|Who is affected] [by a fibre cut|if fiber 7 breaks|after a single fiber failure] on {X9a}
+
+capacity [Are there any|How many|Show all|Count the] [free|vacant|unused|available|unoccupied|spare] [strands|fibers|fibres|cores] [left on {X9a}|in {K7}|between {CX} and {CY}]
+capacity [How much|What] [unused capacity|free capacity|spare capacity|capacity] [is there|remains|is available|is left] [on section {X9a}|on {K7}|between {CX} and {CY}]
+capacity [Which|How many|What] [fibres|fibers|strands|cores] [are free|are reserved|are in use|remain available|are occupied] [on {X9a}|in cable {K7}|along {X9a}]
+capacity [Check|Can you check|Report|Show] [fiber utilization|spare capacity|fibre availability|available strands|fiber occupancy|strand usage] [on {X9a}|in {K7}|for section {X9a}]
+capacity [Do we have|Can I get|Are there] [any free fibers|any spare strands|available fibers|any unused cores] [from {CX} to {CY}|left on {X9a}|in cable {K7}]
+capacity [Free fibers|Spare fibres|Available strands|Reserved fibers|Occupied strands|Used cores|Capacity|Utilization|Fiber availability] [on {X9a}|{K7}]
+capacity [How many free fibers|How many spare strands|How many unused paths] [are left|remain|do we have] [between {CX} and {CY}|on {X9a}|on cable {K7}]
+capacity [Show|Find|Count] [end to end free paths|available paths|free fiber paths|unused fibres] [from {CX} to {CY}|between central offices {CX} and {CY}]
+
+backup [Is there|Could you find|Can you suggest|Do we have] [a backup|a diverse|a redundant|a secondary|an independent|an alternative] [route|path|connection] [for {LINK-7}|for circuit {LINK-7}|from {CX} to {CY}]
+backup [Find|Check|Show|Suggest] [another|an alternate|a standby|a fallback|a backup] [fiber path|fibre route|path|route] [for {LINK-7}|to protect {LINK-7}|between {CX} and {CY}]
+backup [Which path|What route|Which alternate path|What backup] [could protect|can back up|can replace|is available for] [service {LINK-7}|{LINK-7}|circuit {LINK-7}]
+backup [Does {LINK-7} have|Is there] [a backup path|a backup route|an alternate route|a protection path|a fallback route|another route] [available|in the network]
+backup [Is a backup|Is a diverse route|Is an alternate path|Is redundancy] [possible|available|feasible] [for {LINK-7}|for service {LINK-7}|between {CX} and {CY}]
+backup [Backup|Backup route|Redundant path|Alternative route|Standby path|Protection route|Diverse route|Fallback path|Secondary route] for {LINK-7}
+backup [How can we|Can we] [protect|back up|provide redundancy for] [the service {LINK-7}|{LINK-7}|circuit {LINK-7}]
+
+trace [Where does|Where will] [fiber 7|fibre 7|strand 7|core 7] [go|end up|terminate|lead] [from {CX} via {X9a}|on {X9a} from {CX}|starting at {CX} through {X9a}]
+trace [Show|Trace|Follow|Map] [the path of|the route of|the full path of] [fiber|fibre|strand|core] 7 [from {CX} on {X9a}|via {X9a} from {CX}|from {CX} through {X9a}]
+trace [Which port|What endpoint|Which site|Which destination] [receives|is reached by|is connected to] [fiber|fibre|strand] 7 [from {CX} on {X9a}|on {X9a} at {CX}]
+trace [Please trace|Trace|Can you follow|Track|Follow] [fiber number|fibre number|strand number|core|fibre] 7 [starting from {CX}|out of {CX}|leaving {CX}] [through {X9a}|via {X9a}]
+trace [Trace|Follow|Track] [strand|fiber|fibre|core] 7 {CX} {X9a}
+trace [Find|Show me|Identify] [the far end|the destination|the endpoint] of [fiber|fibre|strand] 7 [at {CX} on {X9a}|from {CX} via {X9a}]
+trace [Starting at {CX}|From {CX}] [follow|trace|track] [fiber|fibre|strand] 7 [through {X9a}|on section {X9a}]
+
+corridors [How many|Which|What] [routes|corridors|different paths|distinct routes|fiber paths] [are there|exist|are present|run] [from {CX} to {CY}|between {CX} and {CY}|between offices {CX} and {CY}]
+corridors [Show me|Count|List|Map] [the different|all distinct|the possible|all] [paths|fiber routes|fibre routes|physical routes|connections] [linking {CX} to {CY}|from {CX} to {CY}|between {CX} and {CY}]
+corridors [Are there|Do we have|List|Identify] [any shared nodes|common sites|shared junctions|shared closures] [along the routes|on the paths|on all routes] [between {CX} and {CY}|from {CX} to {CY}]
+corridors [Which nodes|Which sites|What junctions|Which closures] [are shared|are common] [to all paths|by all routes] between {CX} and {CY}
+corridors [What links|Which paths connect|How many paths connect|What routes connect|Which routes join] [central offices|sites|centers|exchanges] {CX} and {CY}
+corridors [Routes|Paths|Fiber routes|All corridors|Physical paths|Shared nodes|Route count] [from {CX} to {CY}|between {CX} and {CY}]
+corridors [Show|Check|List|Count] [connections|links|routes|paths] between [the offices|the sites|two exchanges] {CX} and {CY}
+
+closure [Which|How many|What] [cables|sections|fiber cables|trunk cables|feeder cables] [enter|exit|leave|connect at|pass through|meet in] [splice closure {J8}|junction {J8}|node {J8}|enclosure {J8}]
+closure [Show me|Can you list|Check|Display] [all cables|all sections|the connections|incoming cables|outgoing cables|the splices] [at {J8}|inside {J8}|in closure {J8}|at junction {J8}]
+closure [List|Show|Get|Display] [the fiber mapping|splice ranges|splice connections|connected sections|the splice table|cable details] [for {J8}|at closure {J8}|in enclosure {J8}]
+closure [What is|What equipment is|Which cable is|Which section is] [connected|spliced|attached] [at {J8}|at closure {J8}|in junction {J8}]
+closure [Cable list|Splice diagram|Splice ranges|Connections|Cables|Splice mapping|All sections|Splice table|Closure details] [at {J8}|for {J8}]
+closure [Which cables|How many cables|Which sections] [go into|run through|come out of] [the joint {J8}|the closure {J8}|the junction {J8}]
+
+budget [What is|Calculate|Check|Give me|Show] [the optical budget|the link loss|the optical loss|the receive power|the signal loss|the link margin] [for {PON-9}|on {PON-9}|for service {PON-9}|of circuit {PON-9}]
+budget [What is|How large is|Estimate|Calculate] [the remaining|the expected|the available|the total] [power budget|margin|optical margin|signal attenuation|link budget] [for {PON-9}|on {PON-9}]
+budget [How much|What] [power|margin|signal loss|attenuation] [is left|is expected|do we have|remains] [on {PON-9}|for service {PON-9}|after reserve on {PON-9}]
+budget [Can you calculate|Show me|Estimate|Check] [receive power|received optical power|the optical power|power at the receiver] [for {PON-9}|on {PON-9}|after losses on {PON-9}]
+budget [Optical budget|Link budget|Optical loss|Signal loss|Power margin|RX power|Total attenuation|Optical link budget] [for {PON-9}|{PON-9}]
+budget [How many decibels|How much optical power|How much signal] [are lost|do we lose] [along {PON-9}|on {PON-9}|for service {PON-9}]
+
+other [Please|Can you|Could you|I need you to] [delete|rename|remove|change|modify|update|move] [service {LINK-7}|fiber 7 on {X9a}|cable {K7}|the backup for {LINK-7}|closure {J8}]
+other [Allocate|Reserve|Book|Release|Assign|Disconnect] [a spare fiber|a free strand|all available fibers|the first free core] [on {X9a}|between {CX} and {CY}|in {K7}]
+other [What is the price of|How much would it cost to install|What does it cost to buy] [a new fiber|a spare cable|a new closure|a backup link]
+other [Who owns|Who installed|When was the last repair on|Who maintains] [cable {K7}|service {LINK-7}|section {X9a}|closure {J8}]
+other [Explain|Define|What is|Tell me about] [fiber optics|the weather|a cable|a fiber splice|an optical link|a central office]
+other [Send|Email|Export|Print|Upload] [the route list|a map|the inventory|the splice table] [for {J8}|for {LINK-7}|to the team]
+other [When will|How soon will] [service {LINK-7}|the broken cable {K7}|the outage on {K7}] [be fixed|be back online|be restored]

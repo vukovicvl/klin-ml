@@ -1,0 +1,207 @@
+module gis.traversal
+import gis.network
+import gis.resilience
+import gis.wire
+import std.arena
+import std.io
+import std.fmt
+import ml.output
+
+struct Walk {
+    path: []i32
+    cursor: []i32
+    color: []i32
+    cycles: i32
+    witness: i32
+    visited: i32
+    printed: i32
+    target: i32
+    audit: bool
+    candidates: bool
+    plan: ?*resilience.Plan
+    destination: i32
+    found: i32
+}
+
+fn emit(g: *network.Graph, walk: *Walk, depth: i32, status: i32) {
+    walk.printed += depth+1
+    wire.check(walk.printed <= 1000000,"result limit exceeded, narrow the query")
+    distance := 0i64
+    for i in 0..depth+1 {
+        s := g.section[walk.path[i]/2]
+        distance += i64(g.meters[s])
+    }
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    output.write("P ")
+    output.integer(status)
+    output.write(" ")
+    output.write(fmt.signed(&memory,distance) orelse "?")
+    for i in 0..depth+1 {
+        output.write(" ")
+        output.integer(walk.path[i])
+    }
+    output.write("\n")
+}
+
+fn enter(g: *network.Graph, walk: *Walk, depth: i32, end: i32) {
+    walk.visited += 1
+    wire.check(walk.visited <= 16000000,"traversal limit exceeded")
+    walk.color[end] = 1
+    walk.path[depth] = end
+    arrival := end ^ 1
+    walk.cursor[depth] = g.mate[arrival]
+    if walk.audit or walk.cursor[depth] >= 0 { return }
+    node := network.site(g,arrival)
+    if walk.target != -1 and walk.target != node { return }
+    if walk.destination >= 0 and walk.destination != arrival { return }
+    status := 0
+    if p := walk.plan {
+        if p.planning {
+            eligible := p.counts[1]
+            resilience.consider(p,g,walk.path[..depth+1])
+            if walk.candidates and p.counts[1] > eligible { emit(g,walk,depth,0) }
+            return
+        }
+        walk.found += 1
+        if resilience.affected(p,g,walk.path[..depth+1]) { status = 3 }
+    }
+    if g.sites[node] == 0 { status = 1 }
+    emit(g,walk,depth,status)
+}
+
+// The stack holds departure ends. Seeing a site twice is valid in a ring
+// or on another fiber. Only a repeated directed fiber on this path is a cycle.
+fn explore(g: *network.Graph, walk: *Walk, root: i32) {
+    depth := 0
+    enter(g,walk,depth,root)
+    while depth >= 0 {
+        next := walk.cursor[depth]
+        if next == -1 {
+            end := walk.path[depth]
+            walk.color[end] = 0
+            if walk.audit { walk.color[end] = 2 }
+            depth -= 1
+            continue
+        }
+        walk.cursor[depth] = g.sibling[next]
+        if walk.color[next] == 1 {
+            walk.cycles += 1
+            if walk.witness < 0 { walk.witness = next }
+            wire.check(walk.plan == nothing,"cycle in service or candidate route")
+            if not walk.audit { emit(g,walk,depth,2) }
+            continue
+        }
+        if walk.color[next] == 2 { continue }
+        depth += 1
+        enter(g,walk,depth,next)
+    }
+}
+
+fn audit(g: *network.Graph, walk: *Walk) {
+    walk.audit = true
+    open := 0
+    connected := 0
+    for end in 0..i32(g.mate.len) {
+        if g.kind[end] != 0 { connected += 1 }
+        else if g.sites[network.site(g,end)] == 0 { open += 1 }
+        if walk.color[end] == 0 { explore(g,walk,end) }
+    }
+    output.write("A ")
+    output.integer(connected)
+    output.write(" ")
+    output.integer(open)
+    output.write(" ")
+    output.integer(walk.cycles)
+    output.write(" ")
+    output.integer(walk.witness)
+    output.write("\n")
+}
+
+fn services(g: *network.Graph, walk: *Walk, r: *wire.Reader) {
+    count := wire.number(r)
+    wire.check(count <= 200000,"too many services")
+    r.table = "services"
+    for i in 0..count {
+        r.row = i+1
+        source := wire.number(r)
+        section := wire.number(r)
+        fiber := wire.number(r)
+        target := wire.number(r)
+        last := wire.number(r)
+        final := wire.number(r)
+        root := network.terminal(g,r,source,section,fiber)
+        destination := network.terminal(g,r,target,last,final)
+        wire.ensure(r,source != target and g.sites[source] != 0 and g.sites[target] != 0,"expected distinct terminals")
+        wire.ensure(r,g.kind[root] == 0 and g.kind[destination] == 0,"service must start and end at terminal ends")
+        walk.target = target
+        walk.destination = destination
+        walk.found = 0
+        explore(g,walk,root)
+        wire.ensure(r,walk.found == 1,"service does not match exactly one recorded path")
+    }
+    wire.finish(r)
+}
+
+fn between(g: *network.Graph, walk: *Walk, r: *wire.Reader, source: i32) {
+    target := wire.number(r)
+    wire.finish(r)
+    wire.ensure(r,u64(target) < g.sites.len and source != target,"invalid destination")
+    wire.ensure(r,g.sites[source] != 0 and g.sites[target] != 0,"expected terminal sites")
+    walk.target = target
+    for end in 0..i32(g.mate.len) {
+        if g.kind[end] == 0 and network.site(g,end) == source { explore(g,walk,end) }
+    }
+    if p := walk.plan {
+        resilience.report(p)
+        if p.steps > 0 and not walk.candidates {
+            walk.path = p.best
+            emit(g,walk,p.steps-1,0)
+        }
+    }
+}
+
+pub fn run(memory: *arena.Arena, g: *network.Graph, r: *wire.Reader, mode: i32) {
+    size := i32(g.mate.len)
+    walk := Walk{
+        path:wire.array(memory,size,0),cursor:wire.array(memory,size,0),
+        color:wire.array(memory,size,0),cycles:0,witness:-1,visited:0,printed:0,target:-1,audit:false,candidates:false,plan:nothing,destination:-1,found:0
+    }
+    if mode == 0 {
+        wire.finish(r)
+        audit(g,&walk)
+        return
+    }
+    // Export routes for all terminal fiber ends in the small offline explorer.
+    if mode == 4 {
+        wire.finish(r)
+        for end in 0..size {
+            if g.kind[end] == 0 and g.sites[network.site(g,end)] != 0 { explore(g,&walk,end) }
+        }
+        return
+    }
+    if mode == 5 or mode == 6 or mode == 11 or mode == 12 {
+        plan := resilience.read(memory,g,r,mode != 5)
+        walk.candidates = mode == 12
+        if mode == 11 or walk.candidates { resilience.focus(&plan,g,r) }
+        walk.plan = ?*resilience.Plan(&plan)
+        if mode == 5 { services(g,&walk,r) }
+        else {
+            origin := wire.number(r)
+            wire.ensure(r,u64(origin) < g.sites.len,"unknown origin")
+            between(g,&walk,r,origin)
+        }
+        return
+    }
+    source := wire.number(r)
+    wire.ensure(r,u64(source) < g.sites.len,"unknown source")
+    if mode == 1 {
+        section := wire.number(r)
+        fiber := wire.number(r)
+        wire.finish(r)
+        explore(g,&walk,network.terminal(g,r,source,section,fiber))
+        return
+    }
+    wire.ensure(r,mode == 2,"invalid operation")
+    between(g,&walk,r,source)
+}

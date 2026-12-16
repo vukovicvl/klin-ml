@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup assignments · Klin ML 1.2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#17334a;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1170px;margin:auto;padding:40px 26px}h1,h2,p{margin:0}
+h1{font-size:clamp(25px,4vw,38px);letter-spacing:-.04em}h2{font-size:21px;letter-spacing:-.02em}
+.tag{font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#087666}
+header,section div,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+label{display:flex;gap:9px;align-items:center;font-weight:600;background:white;padding:12px;border:1px solid #c8d6de;border-radius:10px;cursor:pointer}
+input{width:19px;height:19px;accent-color:#087666}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}
+section,aside{border-radius:14px;background:white;padding:22px;border:1px solid #d5e0e8}
+section:first-child{border-top:5px solid #53718b}section:last-child{border-top:5px solid #078173}
+section div b{font-size:21px}section p,footer{color:#526a7b;font-size:14px}
+article{display:grid;grid-template-columns:1fr 1.85fr;gap:6px 10px;border-top:1px solid #e0e8ed;margin-top:18px;padding-top:17px}
+article strong{font-size:16px}article span{font-size:13px;color:#526a7b}
+article b{color:#067362}article b.empty{color:#af4228}article code{font:600 14px/1.45 ui-monospace,monospace}
+.risk{margin-top:20px;border-radius:8px;background:#eef6f5;color:#075e54;padding:11px 13px}.risk.shared{background:#fff3dd;color:#814c0b}
+aside{border-left:5px solid #078173}aside p{margin-top:7px}footer{margin-top:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:22px 14px}section,aside{padding:14px}article{grid-template-columns:1fr 2fr}article code{font-size:13px}}
+</style>
+<main>
+<header><div><div class="tag">Klin ML 1.2 &nbsp; / &nbsp; Synthetic network</div>
+<h1>Trench failure · TR01</h1><p>Three affected services on P1 and P2 &nbsp; · &nbsp; 864 and 576 fibers</p></div>
+<label><input type="checkbox" id="strict"> Require separate backup trenches</label></header>
+<div id="comparison" aria-live="polite"><div class="grid" id="cards"></div>
+<aside><h2>Why the assignments change</h2>
+<p>WEST-1 has four eligible paths. EAST-1 has just one. Its primary cable already shares a trench with Y1 and another with Z1. Only X1 is independent, and it has one free end-to-end path.</p>
+<p id="change"></p></aside></div>
+<footer><span>Estimated margins include the optical reserve.</span><span>Local simulation · No fibers reserved</span></footer>
+</main>
+<script>
+const cases=[[{"rows":[{"service":"WEST-1","customer":"Metro","available":4,"fibers":["X1a#7","X1b#138"],"meters":5000,"via":"J30","margin":12.47,"blocked":[]},{"service":"EAST-1","customer":"Transit","available":1,"fibers":[],"meters":0,"via":null,"margin":null,"blocked":["WEST-1"]},{"service":"WEST-2","customer":"Campus","available":4,"fibers":["Y1a#1","Y1b#1"],"meters":7000,"via":"J40","margin":11.62,"blocked":[]}],"summary":{"customers":3,"affected":3,"unknown":0,"proposals":2,"unresolved":1,"route_m":12000,"negative_margin":[],"unknown_margin":[],"warnings":0,"known_loss_db":5.91},"trenches":[]},{"rows":[{"service":"WEST-1","customer":"Metro","available":4,"fibers":["Y1a#1","Y1b#1"],"meters":7000,"via":"J40","margin":11.97,"blocked":[]},{"service":"EAST-1","customer":"Transit","available":1,"fibers":["X1b#138","X1a#7"],"meters":5000,"via":"J30","margin":12.47,"blocked":[]},{"service":"WEST-2","customer":"Campus","available":4,"fibers":["Y1a#2","Y1b#2"],"meters":7000,"via":"J40","margin":11.62,"blocked":[]}],"summary":{"customers":3,"affected":3,"unknown":0,"proposals":3,"unresolved":0,"route_m":19000,"negative_margin":[],"unknown_margin":[],"warnings":0,"known_loss_db":8.94},"trenches":["TR03","TR07"]}],[{"rows":[{"service":"WEST-1","customer":"Metro","available":4,"fibers":["X1a#7","X1b#138"],"meters":5000,"via":"J30","margin":12.47,"blocked":[]},{"service":"EAST-1","customer":"Transit","available":1,"fibers":[],"meters":0,"via":null,"margin":null,"blocked":["WEST-1"]},{"service":"WEST-2","customer":"Campus","available":4,"fibers":["Y1a#1","Y1b#1"],"meters":7000,"via":"J40","margin":11.62,"blocked":[]}],"summary":{"customers":3,"affected":3,"unknown":0,"proposals":2,"unresolved":1,"route_m":12000,"negative_margin":[],"unknown_margin":[],"warnings":0,"known_loss_db":5.91},"trenches":[]},{"rows":[{"service":"WEST-1","customer":"Metro","available":4,"fibers":["Z1a#1","Z1b#1"],"meters":9000,"via":"J50","margin":11.47,"blocked":[]},{"service":"EAST-1","customer":"Transit","available":1,"fibers":["X1b#138","X1a#7"],"meters":5000,"via":"J30","margin":12.47,"blocked":[]},{"service":"WEST-2","customer":"Campus","available":4,"fibers":["Y1a#1","Y1b#1"],"meters":7000,"via":"J40","margin":11.62,"blocked":[]}],"summary":{"customers":3,"affected":3,"unknown":0,"proposals":3,"unresolved":0,"route_m":21000,"negative_margin":[],"unknown_margin":[],"warnings":0,"known_loss_db":9.44},"trenches":[]}]];
+const strict=document.getElementById('strict'),cards=document.getElementById('cards');
+function add(parent,tag,text,cls=''){
+ const item=document.createElement(tag);item.textContent=text;item.className=cls;parent.append(item);return item;
+}
+function render(){
+ cards.replaceChildren();
+ cases[Number(strict.checked)].forEach((plan,i)=>{
+  const card=add(cards,'section',''),head=add(card,'div',''),s=plan.summary;
+  add(head,'h2',i?'Global assignment':'Greedy assignment');
+  add(head,'b',s.proposals+' / '+s.affected);
+  add(card,'p',s.unresolved+' unresolved · '+(s.route_m/1000).toFixed(1)+' km of proposed paths');
+  for(const row of plan.rows){
+   const el=add(card,'article','');
+   add(el,'strong',row.service);
+   add(el,'b',row.meters?row.meters/1000+' km via '+row.via:'Unresolved',row.meters?'':'empty');
+   add(el,'span',row.customer);
+   add(el,'code',row.fibers.length?row.fibers.join(' → '):'Conflicts with '+row.blocked.join(', '));
+   add(el,'span',row.available+' eligible');
+   add(el,'span',row.margin===null?'No proposed route':row.margin.toFixed(2)+' dB margin');
+  }
+  add(card,'p',plan.trenches.length?'Shared trenches · '+plan.trenches.join(', '):'No shared backup trenches',
+      'risk'+(plan.trenches.length?' shared':''));
+ });
+ document.getElementById('change').textContent=strict.checked?
+ 'WEST-1 moves to Z1. WEST-2 stays on Y1 because the longer route would incur more loss for WEST-2. All three services get independent trenches.':
+ 'WEST-1 and WEST-2 can use different fibers on Y1. EAST-1 gets X1 in reverse, from fiber 138 at CB to fiber 7 at CA. The two Y1 routes still share trenches.';
+}
+strict.onchange=render;render();
+</script></html>

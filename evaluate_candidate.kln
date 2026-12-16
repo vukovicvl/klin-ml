@@ -1,0 +1,13 @@
+import gis.feedback
+import gis.evaluation
+import transformer.model
+import std.io
+
+fn main() -> i32 {
+    weights: model.Parameters
+    if not feedback.load(&weights) {
+        _ = io.write_all(2,"Missing or invalid splice model\n")
+        return 1
+    }
+    return evaluation.run(&weights)
+}

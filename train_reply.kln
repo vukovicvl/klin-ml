@@ -1,0 +1,39 @@
+import language.reply
+import transformer.model
+import transformer.storage
+import ml.optim
+import ml.tensor
+
+// Teacher forcing over all six next-token decisions in one forward pass.
+fn sample(w: *model.Parameters, gradient: *model.Parameters, index: i32) {
+    seq := reply.sequence(index/9+1,index%9/3+3,index%3+3)
+    cache: model.Cache
+    model.forward(w,seq[..8],&cache)
+    delta: [128]f32
+    for i in 2..8 {
+        offset := i*16
+        scores := cache.logits[offset..offset+16]
+        _ = tensor.softmax(scores)
+        for j in 0..16 { delta[offset+j] = scores[j]/6.0f32 }
+        delta[offset+seq[i+1]] -= 1.0f32/6.0f32
+    }
+    model.backward(w,seq[..8],&cache,delta[..],gradient)
+}
+
+fn main() -> i32 {
+    w: model.Parameters
+    gradient: model.Parameters
+    first: model.Parameters
+    second: model.Parameters
+    model.initialize(&w,7077u32)
+    adam := optim.init(first.values[..],second.values[..])
+    for step in 0..180 {
+        for i in 0..6 { sample(&w,&gradient,(step*6+i)*5%18) }
+        optim.step(&adam,w.values[..],gradient.values[..],6,0.004f32)
+    }
+    for i in 0..18 {
+        if not reply.generate(&w,i/9+1,i%9/3+3,i%3+3) { return 1 }
+    }
+    if not storage.save(&w,reply.path(),reply.header()) { return 2 }
+    return 0
+}

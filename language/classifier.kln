@@ -1,0 +1,158 @@
+module language.classifier
+import language.bpe
+import transformer.model
+import transformer.storage
+import ml.tensor
+import ml.optim
+
+pub struct Embeddings { values: [12288]f32 }
+pub struct Parameters { decoder: model.Parameters, table: Embeddings }
+pub struct Bundle { rules: bpe.Rules, weights: Parameters }
+pub struct Query { pieces: [256]i32, offsets: [24]i32, words: i32 }
+
+fn bytes(bundle: *Bundle) -> []u8 {
+    // 1025 i32 rule fields followed by 4880 + 12288 floats, no pointers.
+    pair: [2]Bundle
+    a := &pair[0]
+    b := &pair[1]
+    tensor.require((*u64(&b)).* - (*u64(&a)).* == 72772)
+    payload := *[72772]u8(bundle)
+    return payload.*[..]
+}
+
+pub fn path() -> str { return "models/language-v5.bin" }
+
+fn valid(bundle: *Bundle) -> bool {
+    if not bpe.valid(&bundle.rules) { return false }
+    for v in bundle.weights.decoder.values[..] {
+        if not tensor.finite(v) or v < -100.0f32 or v > 100.0f32 { return false }
+    }
+    for v in bundle.weights.table.values[..] {
+        if not tensor.finite(v) or v < -100.0f32 or v > 100.0f32 { return false }
+    }
+    return true
+}
+
+pub fn save(bundle: *Bundle) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),path(),"KLINML-LANGUAGE-v5\n")
+}
+
+pub fn load(bundle: *Bundle) -> bool {
+    return storage.load_bytes(bytes(bundle),path(),"KLINML-LANGUAGE-v5\n") and valid(bundle)
+}
+
+pub fn dialog_path(candidate: bool) -> str {
+    if candidate { return "models/language-v6-candidate.bin" }
+    return "models/language-v6.bin"
+}
+
+pub fn load_dialog(bundle: *Bundle, candidate: bool) -> bool {
+    return storage.load_bytes(bytes(bundle),dialog_path(candidate),"KLINML-LANGUAGE-v6\n") and valid(bundle)
+}
+
+pub fn save_dialog(bundle: *Bundle, candidate: bool) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),dialog_path(candidate),"KLINML-LANGUAGE-v6\n")
+}
+
+pub fn english_path(candidate: bool) -> str {
+    if candidate { return "models/language-v7-candidate.bin" }
+    return "models/language-v7.bin"
+}
+
+pub fn load_english(bundle: *Bundle, candidate: bool) -> bool {
+    return storage.load_bytes(bytes(bundle),english_path(candidate),"KLINML-LANGUAGE-v7\n") and valid(bundle)
+}
+
+pub fn save_english(bundle: *Bundle, candidate: bool) -> bool {
+    return valid(bundle) and storage.save_bytes(bytes(bundle),english_path(candidate),"KLINML-LANGUAGE-v7\n")
+}
+
+pub fn initialize(w: *Parameters, seed: u32) {
+    model.initialize(&w.decoder,seed)
+    for i in 0..w.table.values.len {
+        value := f32(optim.next(&seed) >> 8)/16777216.0f32
+        w.table.values[i] = (value-0.5f32)*0.6f32
+    }
+}
+
+// Canonical words are separated by spaces. No truncation of long questions.
+pub fn prepare(rules: *bpe.Rules, text: str, q: *Query) -> bool {
+    return prepare_limit(rules,text,q,11)
+}
+
+pub fn prepare_limit(rules: *bpe.Rules, text: str, q: *Query, limit: i32) -> bool {
+    if limit < 1 or limit > 23 or text.len == 0 or text.len > 256 { return false }
+    q.words = 0
+    q.offsets[0] = 0
+    i := 0u64
+    while i < text.len {
+        if text[i] == 32 {
+            i += 1
+            continue
+        }
+        start := i
+        while i < text.len and text[i] != 32 { i += 1 }
+        if q.words >= limit { return false }
+        base := q.offsets[q.words]
+        size := bpe.encode(rules,text[start..i],q.pieces[base..])
+        q.words += 1
+        q.offsets[q.words] = base+size
+    }
+    return q.words > 0
+}
+
+// Pool subwords per word. The last position is a learned readout token.
+pub fn forward(w: *Parameters, q: *Query, cache: *model.Cache) -> []f32 {
+    features: [192]f32
+    for i in 0..q.words {
+        count := q.offsets[i+1]-q.offsets[i]
+        for j in q.offsets[i]..q.offsets[i+1] {
+            offset := q.pieces[j]*16
+            for k in 0..16 { features[i*16+k] += w.table.values[offset+k]/f32(count) }
+        }
+    }
+    base := q.words*16
+    for k in 0..16 { features[base+k] = w.decoder.values[k] }
+    model.forward_features(&w.decoder,features[..base+16],cache)
+    return cache.logits[base..base+8]
+}
+
+pub fn sample(w: *Parameters, q: *Query, label: i32, gradient: *Parameters) -> f32 {
+    cache: model.Cache
+    scores := forward(w,q,&cache)
+    loss := tensor.cross_entropy(scores,label)
+    base := q.words*16
+    dlogits: [192]f32
+    for i in 0..8 { dlogits[base+i] = scores[i] }
+    dlogits[base+label] -= 1.0f32
+    delta: [192]f32
+    model.backward_features(&w.decoder,&cache,dlogits[..base+16],&gradient.decoder,delta[..base+16])
+    for k in 0..16 { gradient.decoder.values[k] += delta[base+k] }
+    for i in 0..q.words {
+        count := q.offsets[i+1]-q.offsets[i]
+        for j in q.offsets[i]..q.offsets[i+1] {
+            offset := q.pieces[j]*16
+            for k in 0..16 { gradient.table.values[offset+k] += delta[16*i+k]/f32(count) }
+        }
+    }
+    return loss
+}
+
+// Randomly remove one word from some longer questions to discourage
+// memorizing a single word order or a fixed position of identifiers.
+pub fn shorter(query: *Query, seed: *u32) -> Query {
+    if query.words < 4 or optim.next(seed)%2 == 0 { return query.* }
+    skip := i32(optim.next(seed)%u32(query.words))
+    result := Query{}
+    n := 0
+    for i in 0..query.words {
+        if i == skip { continue }
+        for j in query.offsets[i]..query.offsets[i+1] {
+            result.pieces[n] = query.pieces[j]
+            n += 1
+        }
+        result.words += 1
+        result.offsets[result.words] = n
+    }
+    return result
+}

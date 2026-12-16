@@ -1,0 +1,48 @@
+name: Klin ML
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test Klin ML
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out Klin ML
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: klin-ml
+          persist-credentials: false
+      - name: Read compiler revision
+        id: compiler
+        run: |
+          revision=$(cat klin-ml/klin-compiler.rev)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out Klin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vukovicvl/klin-lang
+          ref: ${{ steps.compiler.outputs.revision }}
+          path: klin
+          persist-credentials: false
+      - name: Check models and run tests
+        working-directory: klin-ml
+        run: |
+          sha256sum -c models/SHA256SUMS
+          make -j2 test
+          make recovery-evaluate
+          git diff --exit-code -- models/
+      - name: Evaluate community data in isolation
+        working-directory: klin-ml
+        run: |
+          make community-train
+          sha256sum -c models/SHA256SUMS
+          git diff --exit-code -- models/

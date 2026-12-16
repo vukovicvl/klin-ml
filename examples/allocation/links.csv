@@ -1,0 +1,6 @@
+site,kind,left,first,last,right,to_first,to_last,splitter
+J10,express,P1a,1,864,P1b,1,864,
+J20,express,P2a,1,576,P2b,1,576,
+J30,splice,X1a,1,144,X1b,144,1,
+J40,splice,Y1a,1,144,Y1b,1,144,
+J50,splice,Z1a,1,144,Z1b,1,144,

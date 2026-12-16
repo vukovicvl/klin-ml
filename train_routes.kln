@@ -1,0 +1,51 @@
+import ml.optim
+import transformer.model
+import routes.learning
+import routes.metrics
+import routes.checkpoint
+import ml.output
+
+fn main() -> i32 {
+    parameters: model.Parameters
+    model.initialize(&parameters,20261215u32)
+    first: model.Parameters
+    second: model.Parameters
+    state := optim.init(first.values[..],second.values[..])
+    seed := 923815u32
+    metrics.print("validation_initial",2,metrics.measure(&parameters,1,2,64))
+    start := output.now()
+    total := 0.0f32
+    updates := 700
+    for step in 1..updates+1 {
+        rate := 0.003f32
+        if step > 600 { rate = 0.001f32 }
+        total += learning.batch(&parameters,&seed,&state,rate)
+        if step%100 == 0 {
+            output.write("step=")
+            output.integer(step)
+            output.write(" mean_path_loss=")
+            output.decimal(f64(total)/100.0)
+            output.write("\n")
+            total = 0.0f32
+        }
+    }
+    elapsed := output.now()-start
+    output.write("train_seconds=")
+    output.decimal(elapsed)
+    output.write(" routes_per_second=")
+    output.decimal(f64(updates)*8.0/elapsed)
+    output.write("\n")
+    final := metrics.measure(&parameters,1,2,64)
+    metrics.print("validation_final",2,final)
+    if final.exact*100 < final.count*95 {
+        output.write("Validation accuracy below 95%. Keeping existing model.\n")
+        return 1
+    }
+    if not checkpoint.save(&parameters) {
+        output.write("Cannot save route model in models\n")
+        return 1
+    }
+    output.write(checkpoint.path())
+    output.write("\n")
+    return 0
+}

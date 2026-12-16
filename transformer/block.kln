@@ -1,0 +1,95 @@
+module transformer.block
+import ml.attention
+import ml.tensor
+
+// The two network sizes share one implementation. Weights in a layer occupy
+// 2*d + 8*d*d floats. Scratch buffers belong to the caller, with no padding.
+struct Layer {
+    gain1: []f32
+    query: []f32
+    key: []f32
+    value: []f32
+    project: []f32
+    gain2: []f32
+    expand: []f32
+    reduce: []f32
+}
+
+fn view(w: []f32, d: i32) -> Layer {
+    n := d*d
+    tensor.require(i32(w.len) == 2*d+8*n)
+    return Layer{
+        gain1:w[..d], query:w[d..d+n], key:w[d+n..d+2*n],
+        value:w[d+2*n..d+3*n], project:w[d+3*n..d+4*n], gain2:w[d+4*n..2*d+4*n],
+        expand:w[2*d+4*n..2*d+6*n], reduce:w[2*d+6*n..]
+    }
+}
+
+pub fn reset_gains(weights: []f32, width: i32) {
+    w := view(weights,width)
+    for i in 0..width {
+        w.gain1[i] = 1.0f32
+        w.gain2[i] = 1.0f32
+    }
+}
+
+fn projections(buf: []f32, n: i32) -> attention.Projections {
+    return attention.Projections{query:buf[..n],key:buf[n..2*n],value:buf[2*n..3*n]}
+}
+
+// cache: normalized, query/key/value, mixed, residual, feed, hidden, attention.
+pub fn forward(weights: []f32, cache: []f32, x: []f32, y: []f32, d: i32, heads: i32) {
+    n := i32(x.len)
+    steps := n/d
+    tensor.require(n > 0 and steps*d == n and y.len == x.len and i32(cache.len) >= 9*n+heads*steps*steps)
+    w := view(weights,d)
+    normalized := cache[..n]
+    tensor.rms_norm(x,w.gain1,normalized)
+    p := projections(cache[n..4*n],n)
+    tensor.linear(normalized,w.query,p.query,d,d)
+    tensor.linear(normalized,w.key,p.key,d,d)
+    tensor.linear(normalized,w.value,p.value,d,d)
+    mixed := cache[4*n..5*n]
+    attention.forward(p,steps,heads,cache[9*n..9*n+heads*steps*steps],mixed)
+    residual := cache[5*n..6*n]
+    tensor.linear(mixed,w.project,residual,d,d)
+    tensor.add(residual,x)
+    feed := cache[6*n..7*n]
+    tensor.rms_norm(residual,w.gain2,feed)
+    hidden := cache[7*n..9*n]
+    tensor.linear(feed,w.expand,hidden,d,2*d)
+    tensor.activate(hidden)
+    tensor.linear(hidden,w.reduce,y,2*d,d)
+    tensor.add(y,residual)
+}
+
+// dy holds the residual branch. Add to it only after consuming dy in each branch.
+pub fn backward(weights: []f32, grads: []f32, cache: []f32, x: []f32, dy: []f32, d: i32, heads: i32, scratch: []f32) {
+    n := i32(x.len)
+    steps := n/d
+    tensor.require(n > 0 and steps*d == n and dy.len == x.len and i32(scratch.len) >= 8*n)
+    tensor.require(i32(cache.len) >= 9*n+heads*steps*steps)
+    for i in 0..8*n { scratch[i] = 0.0f32 }
+    w := view(weights,d)
+    dw := view(grads,d)
+    hidden := cache[7*n..9*n]
+    dhidden := scratch[..2*n]
+    dfeed := scratch[2*n..3*n]
+    tensor.linear_backward(hidden,w.reduce,dy,dhidden,dw.reduce,2*d,d)
+    tensor.activate_backward(hidden,dhidden)
+    tensor.linear_backward(cache[6*n..7*n],w.expand,dhidden,dfeed,dw.expand,d,2*d)
+    tensor.rms_backward(cache[5*n..6*n],w.gain2,dfeed,dy,dw.gain2)
+
+    dmixed := scratch[3*n..4*n]
+    mixed := cache[4*n..5*n]
+    tensor.linear_backward(mixed,w.project,dy,dmixed,dw.project,d,d)
+    gradients := projections(scratch[4*n..7*n],n)
+    p := projections(cache[n..4*n],n)
+    attention.backward(p,steps,heads,cache[9*n..9*n+heads*steps*steps],mixed,dmixed,gradients)
+    dnorm := scratch[7*n..8*n]
+    normalized := cache[..n]
+    tensor.linear_backward(normalized,w.query,gradients.query,dnorm,dw.query,d,d)
+    tensor.linear_backward(normalized,w.key,gradients.key,dnorm,dw.key,d,d)
+    tensor.linear_backward(normalized,w.value,gradients.value,dnorm,dw.value,d,d)
+    tensor.rms_backward(x,w.gain1,dnorm,dy,dw.gain1)
+}

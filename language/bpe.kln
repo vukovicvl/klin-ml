@@ -1,0 +1,121 @@
+module language.bpe
+import ml.tensor
+import std.arena
+
+// IDs 0..255 always mean individual bytes. New IDs are assigned in merge order.
+// Whitespace, punctuation and ASCII digits are retained as separate bytes.
+pub struct Rules { count: i32, left: [512]i32, right: [512]i32 }
+
+fn joinable(id: i32) -> bool {
+    return id >= 128 or (id >= 65 and id <= 90) or (id >= 97 and id <= 122)
+}
+
+fn replace(ids: []i32, a: i32, b: i32, merged: i32) -> i32 {
+    n := 0
+    i := 0
+    while i < i32(ids.len) {
+        value := ids[i]
+        if value == a and i+1 < i32(ids.len) and ids[i+1] == b {
+            value = merged
+            i += 1
+        }
+        ids[n] = value
+        n += 1
+        i += 1
+    }
+    return n
+}
+
+// Clear only the counters touched by this pass. Break frequency ties by pair ID.
+fn most_common(ids: []i32, counts: []i32) -> i32 {
+    best := -1
+    frequency := 1
+    for i in 1..i32(ids.len) {
+        a := ids[i-1]
+        b := ids[i]
+        if not joinable(a) or not joinable(b) { continue }
+        key := a*768+b
+        counts[key] += 1
+        if counts[key] > frequency or (counts[key] == frequency and key < best) {
+            best = key
+            frequency = counts[key]
+        }
+    }
+    for i in 1..i32(ids.len) { counts[ids[i-1]*768+ids[i]] = 0 }
+    return best
+}
+
+pub fn train(rules: *Rules, corpus: str) {
+    tensor.require(corpus.len > 0 and corpus.len <= 65536)
+    ids: [65536]i32
+    learn(rules,corpus,ids[..])
+}
+
+pub fn train_large(rules: *Rules, corpus: str, memory: *arena.Arena) -> bool {
+    if corpus.len == 0 or corpus.len > 1048576 { return false }
+    block := arena.alloc(memory,4194304,4)
+    if block == nothing { return false }
+    ids := *[1048576]i32(block.!)
+    learn(rules,corpus,ids.*[..corpus.len])
+    return true
+}
+
+fn learn(rules: *Rules, corpus: str, ids: []i32) {
+    counts: [589824]i32
+    n := i32(corpus.len)
+    for i in 0..n { ids[i] = i32(corpus[i]) }
+    rules.count = 0
+    for rank in 0..512 {
+        pair := most_common(ids[..n],counts[..])
+        if pair < 0 { break }
+        rules.left[rank] = pair/768
+        rules.right[rank] = pair%768
+        rules.count += 1
+        n = replace(ids[..n],pair/768,pair%768,256+rank)
+    }
+}
+
+pub fn valid(rules: *Rules) -> bool {
+    if rules.count < 0 or rules.count > 512 { return false }
+    lengths: [768]i32
+    for i in 0..256 { lengths[i] = 1 }
+    for i in 0..rules.count {
+        a := rules.left[i]
+        b := rules.right[i]
+        if not joinable(a) or not joinable(b) or a >= 256+i or b >= 256+i { return false }
+        lengths[256+i] = lengths[a]+lengths[b]
+        if lengths[256+i] > 65536 { return false }
+    }
+    return true
+}
+
+pub fn encode(rules: *Rules, text: str, ids: []i32) -> i32 {
+    tensor.require(text.len <= ids.len and text.len <= 65536)
+    n := i32(text.len)
+    for i in 0..n { ids[i] = i32(text[i]) }
+    for i in 0..rules.count {
+        if n < 2 { break }
+        n = replace(ids[..n],rules.left[i],rules.right[i],256+i)
+    }
+    return n
+}
+
+fn expand(rules: *Rules, id: i32, bytes: []u8, cursor: *i32) -> bool {
+    if id < 0 or id >= 256+rules.count { return false }
+    if id < 256 {
+        if u64(cursor.*) >= bytes.len { return false }
+        bytes[cursor.*] = u8(id)
+        cursor.* += 1
+        return true
+    }
+    if not expand(rules,rules.left[id-256],bytes,cursor) { return false }
+    return expand(rules,rules.right[id-256],bytes,cursor)
+}
+
+pub fn decode(rules: *Rules, ids: []i32, bytes: []u8) -> i32 {
+    n := 0
+    for id in ids {
+        if not expand(rules,id,bytes,&n) { return -1 }
+    }
+    return n
+}

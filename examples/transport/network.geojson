@@ -1,0 +1,447 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CA",
+        "kind": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.34,
+          44.813
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CB",
+        "kind": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.429,
+          44.801
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC",
+        "kind": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.351,
+          44.781
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J1",
+        "kind": "closure"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.37,
+          44.801
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J2",
+        "kind": "closure"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.405,
+          44.811
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J3",
+        "kind": "closure"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.397,
+          44.782
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ODF-B",
+        "kind": "odf"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.404,
+          44.776
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "U1",
+        "kind": "user"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.402,
+          44.774
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "U2",
+        "kind": "user"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.409,
+          44.775
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "T1a",
+        "cable": "T1",
+        "start": "CA",
+        "end": "J1",
+        "fibers": 576,
+        "length_m": 3100
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.34,
+            44.813
+          ],
+          [
+            20.354,
+            44.811
+          ],
+          [
+            20.37,
+            44.801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "T1b",
+        "cable": "T1",
+        "start": "J1",
+        "end": "J2",
+        "fibers": 576,
+        "length_m": 4200
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.37,
+            44.801
+          ],
+          [
+            20.39,
+            44.808
+          ],
+          [
+            20.405,
+            44.811
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "T1c",
+        "cable": "T1",
+        "start": "J2",
+        "end": "CB",
+        "fibers": 576,
+        "length_m": 2700
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.405,
+            44.811
+          ],
+          [
+            20.429,
+            44.801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "T2a",
+        "cable": "T2",
+        "start": "CC",
+        "end": "J1",
+        "fibers": 288,
+        "length_m": 3000
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.351,
+            44.781
+          ],
+          [
+            20.37,
+            44.801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "T2b",
+        "cable": "T2",
+        "start": "J1",
+        "end": "J3",
+        "fibers": 288,
+        "length_m": 3400
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.37,
+            44.801
+          ],
+          [
+            20.397,
+            44.782
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "T2c",
+        "cable": "T2",
+        "start": "J3",
+        "end": "CB",
+        "fibers": 288,
+        "length_m": 4000
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.397,
+            44.782
+          ],
+          [
+            20.413,
+            44.789
+          ],
+          [
+            20.429,
+            44.801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "X1",
+        "cable": "X",
+        "start": "J1",
+        "end": "CB",
+        "fibers": 144,
+        "length_m": 7200
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.37,
+            44.801
+          ],
+          [
+            20.391,
+            44.799
+          ],
+          [
+            20.415,
+            44.797
+          ],
+          [
+            20.429,
+            44.801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "P1",
+        "cable": "P",
+        "start": "CA",
+        "end": "J1",
+        "fibers": 144,
+        "length_m": 3300
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.34,
+            44.813
+          ],
+          [
+            20.351,
+            44.804
+          ],
+          [
+            20.359,
+            44.802
+          ],
+          [
+            20.37,
+            44.801
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "D1",
+        "cable": "D",
+        "start": "J2",
+        "end": "J3",
+        "fibers": 96,
+        "length_m": 3600
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.405,
+            44.811
+          ],
+          [
+            20.397,
+            44.782
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "F1",
+        "cable": "F",
+        "start": "J3",
+        "end": "ODF-B",
+        "fibers": 48,
+        "length_m": 1100
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.397,
+            44.782
+          ],
+          [
+            20.404,
+            44.776
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "F2",
+        "cable": "L1",
+        "start": "ODF-B",
+        "end": "U1",
+        "fibers": 12,
+        "length_m": 300
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.404,
+            44.776
+          ],
+          [
+            20.402,
+            44.774
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "F3",
+        "cable": "L2",
+        "start": "ODF-B",
+        "end": "U2",
+        "fibers": 24,
+        "length_m": 500
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.404,
+            44.776
+          ],
+          [
+            20.409,
+            44.775
+          ]
+        ]
+      }
+    }
+  ]
+}

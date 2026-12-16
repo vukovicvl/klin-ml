@@ -1,0 +1,92 @@
+import language.bpe
+import language.classifier
+import ml.output
+import ml.optim
+import std.arena
+import std.io
+
+struct Dataset {
+    samples: [512]classifier.Query
+    targets: [512]i32
+    size: i32
+}
+
+fn prepare(data: *Dataset, rules: *bpe.Rules, corpus: str) -> bool {
+    cursor := 0u64
+    classes: [8]bool
+    while cursor < corpus.len {
+        end := cursor
+        while end < corpus.len and corpus[end] != 10 { end += 1 }
+        line := corpus[cursor..end]
+        if data.size >= 512 or line.len < 5 or line[1] != 9 { return false }
+        label := i32(line[0])-48
+        if label < 0 or label >= 8 { return false }
+        divider := 2u64
+        while divider < line.len and line[divider] != 9 { divider += 1 }
+        if divider == line.len or divider == 2 { return false }
+        if not classifier.prepare(rules,line[divider+1..],&data.samples[data.size]) { return false }
+        classes[label] = true
+        data.targets[data.size] = label
+        data.size += 1
+        cursor = end+1
+    }
+    for i in 0..8 { if not classes[i] { return false } }
+    return true
+}
+
+fn fit(w: *classifier.Parameters, data: *Dataset) {
+    classifier.initialize(w,2042u32)
+    first: classifier.Parameters
+    second: classifier.Parameters
+    core := optim.init(first.decoder.values[..],second.decoder.values[..])
+    table := optim.init(first.table.values[..],second.table.values[..])
+    seed := 4521u32
+    total := 0.0f32
+    gradient: classifier.Parameters
+    for step in 1..901 {
+        for i in 0..8 {
+            j := optim.next(&seed)%u32(data.size)
+            query := classifier.shorter(&data.samples[j],&seed)
+            total += classifier.sample(w,&query,data.targets[j],&gradient)
+        }
+        rate := 0.003f32
+        if step > 700 { rate = 0.001f32 }
+        optim.step(&core,w.decoder.values[..],gradient.decoder.values[..],8,rate)
+        optim.step(&table,w.table.values[..],gradient.table.values[..],8,rate)
+        if step%100 == 0 {
+            output.write("step=")
+            output.integer(step)
+            output.write(" loss=")
+            output.decimal(f64(total)/800.0)
+            output.write("\n")
+            total = 0.0f32
+        }
+    }
+}
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    corpus := io.read_all(&memory,0,65536) else return 1
+    if corpus.len == 0 { return 1 }
+    bundle: classifier.Bundle
+    bpe.train(&bundle.rules,corpus)
+    data: Dataset
+    if not prepare(&data,&bundle.rules,corpus) {
+        _ = io.write_all(2,"Expected label, original and canonical question. Limit 11 words.\n")
+        return 1
+    }
+    output.write("vocabulary=")
+    output.integer(bundle.rules.count+256)
+    output.write(" training_rows=")
+    output.integer(data.size)
+    output.write("\n")
+    fit(&bundle.weights,&data)
+    if not classifier.save(&bundle) {
+        _ = io.write_all(2,"Cannot save language-v5.bin\n")
+        return 1
+    }
+    output.write(classifier.path())
+    output.write("\n")
+    return 0
+}

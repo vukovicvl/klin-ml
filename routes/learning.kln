@@ -1,0 +1,83 @@
+module routes.learning
+import routes.topology
+import ml.tensor
+import ml.optim
+import transformer.model
+
+// The same network runs at every splice. Tokens 0..8 describe the map.
+// Tokens 8..15 at the last position specify the incoming fiber.
+fn inputs(row: *topology.Splice, fiber: i32) -> [9]i32 {
+    tokens: [9]i32
+    for i in 0..8 { tokens[i] = row.links[i] }
+    tokens[8] = 8+fiber
+    return tokens
+}
+
+// Only the nine valid outcomes of the last position compete.
+fn outputs(cache: *model.Cache) -> []f32 { return cache.logits[128..137] }
+
+pub fn predict(parameters: *model.Parameters, route: *topology.Route, start: i32) -> topology.Path {
+    tensor.require(route.count >= 2 and route.count <= 8 and start >= 0 and start < 8)
+    path := topology.Path{}
+    path.fibers[0] = start
+    cache: model.Cache
+    for i in 0..route.count {
+        tokens := inputs(&route.rows[i],path.fibers[i])
+        model.forward(parameters,tokens[..],&cache)
+        guess := tensor.argmax(outputs(&cache))
+        path.fibers[i+1] = guess
+        path.steps += 1
+        if guess == 8 { break }
+    }
+    return path
+}
+
+fn cross_entropy(cache: *model.Cache, target: i32, delta: []f32) -> f32 {
+    probs := outputs(cache)
+    loss := tensor.cross_entropy(probs,target)
+    for j in 0..9 { delta[128+j] = probs[j] }
+    delta[128+target] -= 1.0f32
+    return loss
+}
+
+// Use first-hop probabilities instead of the correct fiber as the second
+// query. The stop class contributes no live embedding. Its logit still
+// receives the gradient of the full nine-class softmax.
+fn continuation(parameters: *model.Parameters, row: *topology.Splice, target: i32, probs: []f32, first_delta: []f32, gradient: *model.Parameters) -> f32 {
+    cache: model.Cache
+    model.forward_mixed(parameters,row.links[..],8,probs[..8],&cache)
+    delta: [144]f32
+    loss := cross_entropy(&cache,target,delta[..])
+    dmass: [9]f32
+    model.backward_mixed(parameters,row.links[..],8,probs[..8],&cache,delta[..],gradient,dmass[..8])
+    projection := tensor.dot(probs,dmass[..])
+    for j in 0..9 { first_delta[128+j] += probs[j]*(dmass[j]-projection) }
+    return loss
+}
+
+pub fn sample(parameters: *model.Parameters, route: *topology.Route, start: i32, gradient: *model.Parameters) -> f32 {
+    tensor.require(route.count == 2)
+    expected := topology.follow(route,start)
+    tokens := inputs(&route.rows[0],start)
+    cache: model.Cache
+    model.forward(parameters,tokens[..],&cache)
+    delta: [144]f32
+    loss := cross_entropy(&cache,expected.fibers[1],delta[..])
+    if expected.steps == 2 {
+        loss += continuation(parameters,&route.rows[1],expected.fibers[2],outputs(&cache),delta[..],gradient)
+    }
+    model.backward(parameters,tokens[..],&cache,delta[..],gradient)
+    return loss
+}
+
+pub fn batch(parameters: *model.Parameters, seed: *u32, state: *optim.Adam, rate: f32) -> f32 {
+    gradient: model.Parameters
+    loss := 0.0f32
+    for i in 0..8 {
+        route := topology.generate(seed,0,2,true)
+        start := i32(optim.next(seed)%8)
+        loss += sample(parameters,&route,start,&gradient)
+    }
+    optim.step(state,parameters.values[..],gradient.values[..],8,rate)
+    return loss/8.0f32
+}

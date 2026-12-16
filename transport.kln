@@ -1,0 +1,25 @@
+import std.arena
+import std.io
+import gis.network
+import gis.traversal
+import gis.review
+import gis.feedback
+import gis.wire
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    input := io.read_all(&memory,0,67108864) else {
+        _ = io.write_all(2,"Cannot read GIS input (limit 64 MiB)\n")
+        return 1
+    }
+    reader := wire.Reader{text:input,offset:0,row:0,table:"header"}
+    graph := network.read(&memory,&reader)
+    reader.table = "query"
+    reader.row = 1
+    mode := wire.number(&reader)
+    if mode == 3 or mode == 10 { review.run(&graph,&reader,mode == 10) }
+    else if mode >= 7 and mode <= 9 { feedback.run(&memory,&graph,&reader,mode) }
+    else { traversal.run(&memory,&graph,&reader,mode) }
+    return 0
+}

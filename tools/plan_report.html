@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transport recovery · Klin ML 1.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f6;color:#142d41;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1220px;margin:auto;padding:26px 32px}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-.04em}h2{font-size:18px}
+header,.row,.key,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}small,.tag{font-size:12px;font-weight:680;letter-spacing:.09em;text-transform:uppercase}
+.tag{display:inline-block;color:#067562}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #ccd7de;
+background:white;border-radius:9px;text-align:left;padding:12px 16px}
+button:focus-visible{outline:3px solid #d58124}button:hover{border-color:#077968}button[aria-pressed=true]{color:white;background:#16364e;border-color:#16364e}
+nav button{flex:1;min-width:160px}nav b{display:block;font-size:18px}nav span{font-size:14px;opacity:.87}
+.stats,.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,1fr);margin:18px 0}
+.stats div{padding:0 15px;border-left:2px solid #b8ced6;color:#496272}.stats b{color:#153249;font-size:26px;margin-right:10px;font-variant-numeric:tabular-nums}
+.grid{grid-template-columns:1.85fr 1fr}section{min-width:0;background:white;padding:20px;border:1px solid #dce4e8;border-radius:13px}
+.key{justify-content:flex-start;font-size:13px;color:#435c6f}.key i{display:inline-block;width:19px;height:4px;margin:0 5px 3px 0}
+svg{display:block;margin:12px 0;width:100%;background:#f8fafb;border-radius:8px}text{font:600 15px system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#f8fafb;stroke-width:5px;fill:#17374d}
+line,polyline{stroke-linejoin:round;fill:none}
+#all{padding:5px 11px;font-size:13px}#services{display:grid;gap:7px;margin-top:12px}
+#services button{padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+#services span{display:block;font-size:13px;opacity:.82}.ok{color:#04735f}.bad{color:#ae3e29}button[aria-pressed=true] strong{color:#fff}
+#summary{margin-top:16px;font-size:16px;font-weight:560}#review{padding:10px 0;color:#643c10;font-size:13px}
+#detail{margin-top:14px}#detail p{overflow-wrap:anywhere;margin:7px 0;color:#42596b}footer{font-size:13px;color:#516a7a;margin-top:16px}
+@media(max-width:870px){.grid{grid-template-columns:1fr}main{padding:18px}nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav button{min-width:0;padding:10px;height:100%}.stats{grid-template-columns:1fr 1fr}section{padding:15px}.stats b{font-size:22px}h1{font-size:26px}}
+</style>
+<main>
+<header><div><small class="tag">Klin ML 1.1 &nbsp; / &nbsp; Synthetic network</small><h1>Transport recovery</h1></div>
+<div>4 central offices &nbsp; · &nbsp; 5 closures &nbsp; · &nbsp; 864 and 576 fiber trunks</div></header>
+<nav aria-label="Failure scenario">
+<button><b>K1</b><span>Single cable cut</span></button>
+<button><b>TR20</b><span>Shared trench failure</span></button>
+<button><b>K1 + R1</b><span>Simultaneous cuts</span></button>
+<button><b>TR20</b><span>Separate backup trenches</span></button>
+</nav>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="grid">
+<section><div class="row"><h2>Network schematic</h2><div class="key"><span><i style="background:#cc4c33"></i>Failed</span><span><i style="background:#486cad"></i>Affected route</span><span><i style="background:#07816c"></i>Backup</span></div></div>
+<svg id="map" viewBox="0 0 825 380" role="img" aria-label="Four central offices connected through five splice closures"></svg>
+<p id="summary"></p><p id="review"></p>
+</section>
+<section><div class="row"><h2>Affected services</h2><button id="all">Show all</button></div>
+<div id="services"></div></section>
+</div>
+<section id="detail" aria-live="polite"></section>
+<footer><span>Read-only simulation · No fibers reserved · Schematic positions</span><span>Proposals follow service priority. Verify records and margins before use.</span></footer>
+</main>
+<script>
+const data=__INVENTORY__;
+const sites={CA:[55,105],CC:[55,275],CB:[725,105],CD:[725,275],J10:[205,190],J20:[390,190],J30:[575,190],J40:[390,38],J50:[390,342]};
+const bends={K1b:[[250,162],[345,162]],K1c:[[435,162],[530,162]],K2b:[[345,218],[250,218]],K2c:[[530,218],[435,218]],
+ L1:[[310,105]],L2:[[470,275]],R3a:[[760,38],[760,275]],R4a:[[790,342],[790,105]]};
+const labels={K1b:[295,150],K1c:[486,150],K2b:[295,241],K2c:[486,241],K1a:[121,132],K1d:[650,132],K2a:[121,265],K2d:[650,265],
+ R1a:[220,60],R1b:[553,60],R2a:[220,332],R2b:[553,332],R3a:[683,29],R4a:[688,363],L1:[260,97],L2:[538,297]};
+const byId=id=>document.getElementById(id), buttons=[...document.querySelectorAll('nav button')];
+const item=(tag,content,parent)=>{const node=document.createElement(tag);node.textContent=content;parent.append(node);return node};
+function shape(tag,attrs,content=''){
+ const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+ node.textContent=content;byId('map').append(node);return node;
+}
+function draw(row,records){
+ byId('map').replaceChildren();
+ const paths=Object.entries(data.sections).map(([key,[start,end]])=>{
+   const has=role=>records.some(r=>r[role].some(([section])=>section===key));
+   const points=[sites[start],...(bends[key]||[]),sites[end]].join(' ');
+   const rank=row.cuts.includes(key)?3:has('backup')?2:has('primary')?1:0;
+   return {key,points,rank};
+ });
+ for(const {key,points,rank} of paths.sort((a,b)=>a.rank-b.rank)){
+   const edge=shape('polyline',{points,stroke:['#ccd8df','#486cad','#07816c','#cc4c33'][rank],
+      'stroke-width':rank?5:2.5,'stroke-dasharray':rank===3?'10 5':'none'});
+   const title=document.createElementNS(edge.namespaceURI,'title');title.textContent=key;edge.append(title);
+ }
+ for(const [label,[x,y]] of Object.entries(labels))shape('text',{x,y},label);
+ for(const [label,[x,y]] of Object.entries(sites)){
+   if(label.startsWith('C'))shape('rect',{x:x-10,y:y-10,width:20,height:20,rx:4,fill:'#16364e'});
+   else shape('circle',{cx:x,cy:y,r:8,fill:'white',stroke:'#16364e','stroke-width':3});
+   const office=label.startsWith('C');
+   shape('text',{x,y:y+(office?(y>190?30:-19):label==='J50'?27:-15)},label);
+ }
+}
+function show(index,selected=''){
+ const row=data.cases[index],s=row.summary,focus=row.services.find(r=>r.name===selected);
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',index===i));
+ byId('stats').replaceChildren();
+ for(const [name,n] of [['Customers',s.customers],['Affected services',s.affected],['Proposals',s.proposals],['Unresolved',s.unresolved]]){
+  const metric=item('div','',byId('stats'));item('b',n,metric);metric.append(name);
+ }
+ draw(row,focus?[focus]:row.services);
+ byId('summary').textContent=[
+ 'All four affected services have a proposal. Each backup uses trench TR40.',
+ 'The cut affects both K1b and K2b. Five services have proposals, all sharing trench TR40.',
+ 'Only CB-1 retains a backup. The three other services lose access to R1.',
+ 'AB-1 takes priority. Its use of TR40 excludes every other available backup.'][index];
+ byId('review').textContent='Splice review · '+row.warnings.join(' · ');
+ byId('all').onclick=()=>show(index);byId('all').setAttribute('aria-pressed',!focus);
+ byId('services').replaceChildren();
+ for(const r of row.services){
+   const button=item('button','',byId('services')),a=item('div','',button);
+   item('b',r.name,a);item('span',r.ends.join(' → ')+' · '+r.customer,a);
+   const b=item('div','',button);b.style.textAlign='right';
+   item('strong',r.length?(r.length/1000).toFixed(2)+' km':'Unresolved',b).className=r.length?'ok':'bad';
+   item('span',r.margin===null?'No eligible path':r.margin.toFixed(2)+' dB margin',b);
+   button.setAttribute('aria-pressed',r===focus);
+   button.onclick=()=>{show(index,r.name);byId('services').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+ }
+ const panel=byId('detail');panel.replaceChildren();
+ if(focus){
+   item('h2',focus.name+' · Fiber paths',panel);
+   const path=list=>list.map(([id,f])=>id+'#'+f).join(' → ');
+   item('p','Primary · '+path(focus.primary),panel);
+   item('p','Proposed · '+(path(focus.backup)||'No verified independent route'),panel);
+   const c=focus.counts;
+   item('p',c.eligible+' of '+c.paths+' paths eligible. Rejection counts can overlap.',panel);
+   item('p',Object.entries(c).filter(([key,n])=>n&&key!=='paths'&&key!=='eligible').map(([key,n])=>key+' '+n).join('  ·  '),panel);
+ }else{
+   item('h2','Common backup infrastructure',panel);
+   const risks=Object.entries(row.shared).filter(([key])=>key.startsWith('trench:'));
+   for(const [id,list] of risks)item('p',id.slice(7)+' · '+list.join(', '),panel);
+   if(!risks.length)item('p','No trench shared by multiple proposals.',panel);
+   item('p','Select a service to inspect its exact fibers and the reasons for rejecting other paths.',panel);
+ }
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(1);
+</script>
+</html>

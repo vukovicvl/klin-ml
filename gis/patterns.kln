@@ -1,0 +1,68 @@
+module gis.patterns
+import transformer.model
+import transformer.storage
+import ml.tensor
+import gis.network
+
+// Each index describes a destination for one of seven consecutive inputs.
+// Zero means insufficient information (unjoined, splitter or outside cable).
+pub struct Window { section: [7]i32, fiber: [7]i32 }
+pub struct Features { tokens: [10]i32, support: i32 }
+
+pub fn path() -> str { return "models/splices-v3.bin" }
+
+pub fn save(weights: *model.Parameters) -> bool {
+    return storage.save(weights,path(),"KLINML-SPLICES-v3\n")
+}
+
+pub fn load(weights: *model.Parameters) -> bool {
+    return storage.load(weights,path(),"KLINML-SPLICES-v3\n")
+}
+
+fn relation(w: *Window, a: i32, b: i32) -> i32 {
+    if w.section[a] == 0 or w.section[b] == 0 { return 0 }
+    if w.section[a] != w.section[b] { return 1 }
+    distance := w.fiber[b]-w.fiber[a]
+    if distance == b-a { return 2 }
+    if distance == a-b { return 3 }
+    return 4
+}
+
+// Six relations to the central fiber and three across it. No global IDs,
+// capacity, absolute fiber numbers or training labels enter the model.
+pub fn encode(w: *Window) -> Features {
+    features := Features{}
+    for i in 0..3 {
+        features.tokens[i] = relation(w,i,3)
+        features.tokens[i+3] = relation(w,3,i+4)
+        features.tokens[i+6] = relation(w,i,6-i)
+    }
+    for i in 0..6 {
+        if features.tokens[i] != 0 { features.support += 1 }
+    }
+    features.tokens[9] = 5
+    return features
+}
+
+pub fn observe(g: *network.Graph, end: i32) -> Features {
+    window := Window{}
+    section := g.section[end/2]
+    for i in 0..7 {
+        other := end+2*(i-3)
+        if other < 0 or u64(other) >= g.mate.len or g.section[other/2] != section { continue }
+        if g.kind[other] != 1 and g.kind[other] != 2 and g.kind[other] != 6 { continue }
+        peer := g.mate[other]
+        target := g.section[peer/2]
+        window.section[i] = target+1
+        window.fiber[i] = peer/2-g.base[target]
+    }
+    return encode(&window)
+}
+
+pub fn score(weights: *model.Parameters, features: *Features) -> f32 {
+    cache: model.Cache
+    model.forward(weights,features.tokens[..],&cache)
+    scores := cache.logits[144..146]
+    _ = tensor.softmax(scores)
+    return scores[1]
+}

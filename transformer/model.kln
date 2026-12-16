@@ -1,0 +1,142 @@
+module transformer.model
+import transformer.block
+import ml.optim
+import ml.tensor
+
+// Decoder dimensions: 16 tokens, 12 positions, 2 blocks, 2 heads of 8,
+// 16 residual channels and 32 hidden channels. Weights and gradients share
+// this flat layout so Adam and the checkpoint never depend on struct padding.
+pub struct Parameters { values: [4880]f32 }
+
+fn layer(parameters: *Parameters, index: i32) -> []f32 {
+    start := 448+index*2080
+    return parameters.values[start..start+2080]
+}
+
+pub fn initialize(parameters: *Parameters, seed: u32) {
+    for i in 0..parameters.values.len {
+        random := f32(optim.next(&seed) >> 8)/16777216.0f32
+        parameters.values[i] = (random-0.5f32)*0.6f32
+    }
+    for index in 0..2 {
+        block.reset_gains(layer(parameters,index),16)
+    }
+    for j in 4608..4624 { parameters.values[j] = 1.0f32 }
+}
+
+pub struct Cache {
+    states: [3][192]f32
+    blocks: [2][2016]f32
+    normalized: [192]f32
+    logits: [192]f32
+}
+
+fn embed(parameters: *Parameters, tokens: []i32, cache: *Cache) {
+    tensor.require(tokens.len > 0 and tokens.len <= 12)
+    steps := i32(tokens.len)
+    w := parameters.values[..]
+    for i in 0..steps {
+        tensor.require(tokens[i] >= 0 and tokens[i] < 16)
+        for j in 0..16 {
+            cache.states[0][i*16+j] = w[tokens[i]*16+j] + w[256+i*16+j]
+        }
+    }
+}
+
+fn decode(parameters: *Parameters, steps: i32, cache: *Cache) {
+    size := steps*16
+    w := parameters.values[..]
+    for i in 0..2 {
+        x := cache.states[i][..size]
+        y := cache.states[i+1][..size]
+        block.forward(layer(parameters,i),cache.blocks[i][..],x,y,16,2)
+    }
+    normalized := cache.normalized[..size]
+    tensor.rms_norm(cache.states[2][..size],w[4608..4624],normalized)
+    tensor.linear(normalized,w[4624..],cache.logits[..size],16,16)
+}
+
+pub fn forward(parameters: *Parameters, tokens: []i32, cache: *Cache) {
+    embed(parameters,tokens,cache)
+    decode(parameters,i32(tokens.len),cache)
+}
+
+// Append the expected embedding of the next input. This keeps the link
+// between consecutive calls differentiable during multi-step training.
+pub fn forward_mixed(parameters: *Parameters, prefix: []i32, first: i32, mass: []f32, cache: *Cache) {
+    tensor.require(prefix.len < 12 and first >= 0 and mass.len > 0 and u64(first)+mass.len <= 16)
+    embed(parameters,prefix,cache)
+    base := i32(prefix.len)*16
+    for j in 0..16 {
+        value := parameters.values[256+base+j]
+        for k in 0..i32(mass.len) { value += mass[k]*parameters.values[(first+k)*16+j] }
+        cache.states[0][base+j] = value
+    }
+    decode(parameters,i32(prefix.len)+1,cache)
+}
+
+fn backward_states(parameters: *Parameters, cache: *Cache, dlogits: []f32, gradient: *Parameters, delta: []f32) {
+    tensor.require(dlogits.len > 0 and dlogits.len <= 192 and dlogits.len%16 == 0 and delta.len == dlogits.len)
+    steps := i32(dlogits.len)/16
+    size := steps*16
+    w := parameters.values[..]
+    dw := gradient.values[..]
+    dnorm: [192]f32
+    tensor.linear_backward(cache.normalized[..size],w[4624..],dlogits,dnorm[..size],dw[4624..],16,16)
+    tensor.rms_backward(cache.states[2][..size],w[4608..4624],dnorm[..size],delta[..size],dw[4608..4624])
+    scratch: [1536]f32
+    for depth in 0..2 {
+        i := 1-depth
+        block.backward(layer(parameters,i),layer(gradient,i),cache.blocks[i][..],cache.states[i][..size],delta[..size],16,2,scratch[..])
+    }
+}
+
+fn scatter(tokens: []i32, delta: []f32, gradient: *Parameters) {
+    dw := gradient.values[..]
+    for i in 0..i32(tokens.len) {
+        tensor.require(tokens[i] >= 0 and tokens[i] < 16)
+        for j in 0..16 {
+            dw[tokens[i]*16+j] += delta[i*16+j]
+            dw[256+i*16+j] += delta[i*16+j]
+        }
+    }
+}
+
+// Requires the cache of the same forward pass. Gradients accumulate across samples.
+pub fn backward(parameters: *Parameters, tokens: []i32, cache: *Cache, dlogits: []f32, gradient: *Parameters) {
+    tensor.require(tokens.len > 0 and tokens.len <= 12 and dlogits.len == tokens.len*16)
+    delta: [192]f32
+    backward_states(parameters,cache,dlogits,gradient,delta[..dlogits.len])
+    scatter(tokens,delta[..],gradient)
+}
+
+pub fn backward_mixed(parameters: *Parameters, prefix: []i32, first: i32, mass: []f32, cache: *Cache, dlogits: []f32, gradient: *Parameters, dmass: []f32) {
+    tensor.require(prefix.len > 0 and prefix.len < 12 and dlogits.len == (prefix.len+1)*16)
+    tensor.require(first >= 0 and mass.len > 0 and mass.len == dmass.len and u64(first)+mass.len <= 16)
+    delta: [192]f32
+    backward_states(parameters,cache,dlogits,gradient,delta[..dlogits.len])
+    scatter(prefix,delta[..],gradient)
+    base := i32(prefix.len)*16
+    for j in 0..16 { gradient.values[256+base+j] += delta[base+j] }
+    for k in 0..i32(mass.len) {
+        offset := (first+k)*16
+        dmass[k] = tensor.dot(delta[base..base+16],parameters.values[offset..offset+16])
+        for j in 0..16 { gradient.values[offset+j] += mass[k]*delta[base+j] }
+    }
+}
+
+// Use the same decoder with externally learned input embeddings.
+// Channel gradients are returned separately from the model gradients.
+pub fn forward_features(parameters: *Parameters, features: []f32, cache: *Cache) {
+    tensor.require(features.len > 0 and features.len <= 192 and features.len%16 == 0)
+    for i in 0..features.len {
+        cache.states[0][i] = features[i]+parameters.values[256u64+i]
+    }
+    decode(parameters,i32(features.len)/16,cache)
+}
+
+pub fn backward_features(parameters: *Parameters, cache: *Cache, dlogits: []f32, gradient: *Parameters, delta: []f32) {
+    for i in 0..delta.len { delta[i] = 0.0f32 }
+    backward_states(parameters,cache,dlogits,gradient,delta)
+    for i in 0..delta.len { gradient.values[256u64+i] += delta[i] }
+}

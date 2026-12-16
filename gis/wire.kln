@@ -1,0 +1,65 @@
+module gis.wire
+import std.arena
+import std.io
+import std.fmt
+
+extern "c" fn exit(code: i32)
+pub struct Reader { text: str, offset: u64, row: i32, table: str }
+struct Buffer { data: *i32, count: u64 }
+
+pub fn check(okay: bool, message: str) {
+    if okay { return }
+    _ = io.write_all(2,message)
+    _ = io.write_all(2,"\n")
+    exit(1)
+}
+
+pub fn ensure(r: *Reader, okay: bool, message: str) {
+    if okay { return }
+    memory := arena.Arena{}
+    _ = io.write_all(2,r.table)
+    _ = io.write_all(2," #")
+    _ = io.write_all(2,fmt.signed(&memory,i64(r.row)) orelse "?")
+    _ = io.write_all(2," ")
+    check(false,message)
+}
+
+fn skip(r: *Reader) {
+    while r.offset < r.text.len {
+        b := r.text[r.offset]
+        if b != 32 and b != 10 and b != 13 and b != 9 { break }
+        r.offset += 1
+    }
+}
+
+pub fn number(r: *Reader) -> i32 {
+    skip(r)
+    start := r.offset
+    result := 0i64
+    while r.offset < r.text.len {
+        b := r.text[r.offset]
+        if b == 32 or b == 10 or b == 13 or b == 9 { break }
+        ensure(r,b >= '0' and b <= '9',"expected unsigned decimal integer")
+        result = result*10+i64(b)-48
+        ensure(r,result <= 2147483647,"integer exceeds i32")
+        r.offset += 1
+    }
+    ensure(r,r.offset > start,"missing integer")
+    return i32(result)
+}
+
+pub fn finish(r: *Reader) {
+    skip(r)
+    ensure(r,r.offset == r.text.len,"extra fields")
+}
+
+// Allocate a checked, aligned i32 slice using Klin's native slice layout.
+pub fn array(memory: *arena.Arena, size: i32, initial: i32) -> []i32 {
+    check(size >= 0 and size <= 16000000,"array limit")
+    block := arena.alloc(memory,u64(size)*4,4)
+    check(block != nothing,"allocation failed")
+    raw := Buffer{data:*i32(block.!),count:u64(size)}
+    values := (*[]i32(&raw)).*
+    for i in 0..size { values[i] = initial }
+    return values
+}

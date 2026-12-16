@@ -1,0 +1,4 @@
+id,customer,source,section,fiber,destination,last_section,last_fiber
+WEST-1,Metro,CA,P1a,864,CB,P1b,864
+EAST-1,Transit,CB,P2b,576,CA,P2a,576
+WEST-2,Campus,CA,P1a,521,CB,P1b,521

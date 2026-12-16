@@ -1,0 +1,240 @@
+outage	latn	Koliko korisnika gubi servis prekidom kabla K7?
+outage	latn	Ko ostaje bez veze ako pukne optički kabl K7
+outage	latn	Koje usluge pogađa prekid rova TR77
+outage	latn	Prikaži pogođene korisnike kod kvara deonice X9a
+outage	latn	Simuliraj prekid mikrocevi MD88
+outage	latn	Kvar kabla K7
+outage	cyrl	Који корисници остају без сервиса ако се прекине кабл К7
+outage	cyrl	Колико услуга је погођено прекидом кабла К7
+outage	cyrl	Покажи утицај прекида на мрежу за цев ДУ8
+outage	cyrl	Прекид у окну CH99
+outage	cyrl	Испиши кориснике без везе при квару спојнице Ј9
+outage	cyrl	Шта се дешава ако се пресече кабл К7
+outage	en	Who loses service if cable K7 is cut
+outage	en	List customers affected by a cable break on K7
+outage	en	Show the impact of trench TR77 failure
+outage	en	How many subscribers are affected by a cut on K7
+outage	en	Simulate outage on duct DU77
+outage	en	Cable K7 outage
+outage	mixed	Koji korisnici su affected kada pukne cable K7
+outage	mixed	Prikaži outage za kabl K7
+capacity	latn	Koliko ima slobodnih vlakana na deonici X9a
+capacity	latn	Pronađi slobodna vlakna između centrala CX i CY
+capacity	latn	Koja vlakna su rezervisana na kablu K7
+capacity	latn	Prikaži kapacitet deonice X9a
+capacity	latn	Koliko je zauzetih vlakana na X9a
+capacity	latn	Slobodna vlakna na X9a
+capacity	cyrl	Провери расположива влакна између CX и CY
+capacity	cyrl	Колико је слободних влакана на каблу К7
+capacity	cyrl	Покажи ми капацитет кабла К7
+capacity	cyrl	Која су влакна заузета на деоници X9a
+capacity	cyrl	Испиши резервисана и слободна влакна за X9a
+capacity	cyrl	Стање влакана на деоници X9a
+capacity	en	Find free fibers between CX and CY
+capacity	en	How many spare fibers does section X9a have
+capacity	en	Show available fibre capacity of X9a
+capacity	en	List reserved and used fibers for cable K7
+capacity	en	Free strands on X9a
+capacity	en	What is the capacity of section X9a
+capacity	mixed	Prikaži free fibers za deonicu X9a
+capacity	mixed	Koliko je available vlakana na X9a
+backup	latn	Pronađi rezervnu trasu za uslugu LINK-7
+backup	latn	Može li se naći alternativni pravac za LINK-7
+backup	latn	Koja rezervna putanja je nezavisna za LINK-7
+backup	latn	Rezervni put za LINK-7
+backup	latn	Predloži zamensku vezu za servis LINK-7
+backup	latn	Tražim nezavisnu rezervu između CX i CY
+backup	cyrl	Предложи резервни правац за услугу LINK-7
+backup	cyrl	Прикажи алтернативну трасу за LINK-7
+backup	cyrl	Која је резерва за LINK-7
+backup	cyrl	Да ли постоји резервна веза за LINK-7
+backup	cyrl	Нађи независну резервну путању за LINK-7
+backup	cyrl	Може ли други правац за услугу LINK-7
+backup	en	Find an alternative fiber route between CX and CY
+backup	en	Is there an independent backup path for LINK-7
+backup	en	Give me a spare route for service LINK-7
+backup	en	Show backup for LINK-7
+backup	en	Which alternate path can protect LINK-7
+backup	en	Suggest a backup route for service LINK-7
+backup	mixed	Pokaži backup za uslugu LINK-7
+backup	mixed	Find rezervnu trasu za LINK-7
+trace	latn	Prati vlakno 17 iz CX preko X9a
+trace	latn	Kuda ide vlakno 51 na deonici X9a od CX
+trace	latn	Prikaži putanju vlakna 7 iz CX na X9a
+trace	latn	Gde završava vlakno 22 od CX kroz X9a
+trace	latn	Isprati vezu CX X9a 23
+trace	latn	Pronađi izlaz vlakna 38 iz CX preko X9a
+trace	cyrl	Прати влакно број 41 кроз X9a из CX
+trace	cyrl	Куда води влакно 11 из CX по X9a
+trace	cyrl	Нађи крај влакна 9 на X9a од CX
+trace	cyrl	Покажи трасу влакна 8 са CX на X9a
+trace	cyrl	Испрати оптичко влакно 13 од CX преко X9a
+trace	cyrl	Који је излаз влакна 52 на X9a из CX
+trace	en	Trace fiber 47 from CX on X9a
+trace	en	Where does fibre 31 from CX on X9a end
+trace	en	Follow strand 25 from CX through X9a
+trace	en	Show path of fiber 24 starting at CX on X9a
+trace	en	Trace CX X9a 15
+trace	en	Which endpoint does fiber 34 reach from CX on X9a
+trace	mixed	Prati fiber 17 iz CX preko X9a
+trace	mixed	Trace vlakno 51 od CX na X9a
+corridors	latn	Koliko različitih trasa povezuje CX i CY
+corridors	latn	Prikaži sve putanje između CX i CY
+corridors	latn	Koja je zajednička tačka svih pravaca od CX do CY
+corridors	latn	Pronađi koridore između centrala CX i CY
+corridors	latn	Kojim trasama su povezane centrale CX i CY
+corridors	latn	Broj putanja između CX i CY
+corridors	cyrl	Излистај трасе од CX до CY
+corridors	cyrl	Колико путева има између централа CX и CY
+corridors	cyrl	Прикажи заједничке чворове од CX до CY
+corridors	cyrl	Који коридори повезују CX и CY
+corridors	cyrl	Пронађи све правце између CX и CY
+corridors	cyrl	Куда пролазе везе између CX и CY
+corridors	en	How many routes connect CX and CY
+corridors	en	Show all paths between CX and CY
+corridors	en	List corridors from CX to CY
+corridors	en	Which sites are shared by all routes from CX to CY
+corridors	en	Find all fiber routes linking CX to CY
+corridors	en	How many paths are there between CX and CY
+corridors	mixed	Prikaži sve routes od CX do CY
+corridors	mixed	List koridore između CX i CY
+closure	latn	Koji kablovi ulaze u spojnicu J8
+closure	latn	Prikaži sve spojeve u J8
+closure	latn	Koje deonice prolaze kroz spojnicu J8
+closure	latn	Pokaži detalje spojnice J8
+closure	latn	Koliko kablova je u čvoru J8
+closure	latn	Spisak spojeva J8
+closure	cyrl	Који каблови излазе из спојнице Ј8
+closure	cyrl	Шта се налази у спојници Ј8
+closure	cyrl	Испиши све каблове у чвору Ј8
+closure	cyrl	Који су спојеви у Ј8
+closure	cyrl	Прикажи све везе у спојници Ј8
+closure	cyrl	Спојница Ј8
+closure	en	Show cables at splice closure J8
+closure	en	Which cables enter junction J8
+closure	en	List connections at closure J8
+closure	en	Show all splice ranges at J8
+closure	en	How many sections meet at node J8
+closure	en	Details of splice enclosure J8
+closure	mixed	Prikaži splice veze u J8
+closure	mixed	List kablove u spojnici J8
+budget	latn	Izračunaj optički budžet za PON-7
+budget	latn	Koliko je slabljenje na vezi PON-7
+budget	latn	Odredi ukupne gubitke za servis PON-7
+budget	latn	Kolika je rezerva snage za PON-7
+budget	latn	Prijemna snaga za vezu PON-7
+budget	latn	Da li je optički budžet dovoljan za PON-7
+budget	cyrl	Колики је оптички буџет за PON-7
+budget	cyrl	Израчунај губитак снаге за PON-7
+budget	cyrl	Прикажи слабљење за услугу PON-7
+budget	cyrl	Колико децибела се губи на PON-7
+budget	cyrl	Покажи резерву снаге за сервис PON-7
+budget	cyrl	Прорачун оптичког буџета за PON-7
+budget	en	Calculate the optical budget for PON-7
+budget	en	How much attenuation is there on PON-7
+budget	en	Give me the power margin of service PON-7
+budget	en	Show total optical loss for PON-7
+budget	en	What is the received power on PON-7
+budget	en	Compute link budget for PON-7
+budget	mixed	Izračunaj optical budget za ovu GPON trasu PON-7
+budget	mixed	Pokaži power margin za PON-7
+other	latn	Ko je direktor firme
+other	latn	Obriši podatke iz mreže
+other	latn	Preusmeri uslugu LINK-7
+other	latn	Kakvo je vreme
+other	latn	Zameni vlakna u spojnici J8
+other	latn	Pošalji izveštaj korisniku
+other	cyrl	Која је цена кабла К7
+other	cyrl	Додај нову спојницу Ј8
+other	cyrl	Промени назив кабла К7
+other	cyrl	Када ће бити поправљен квар
+other	cyrl	Где се налази најближи град
+other	cyrl	Објасни рад интернета
+other	en	Delete all data for K7
+other	en	Change the connection at J8
+other	en	Send a message
+other	en	What is the weather today
+other	en	How much does the cable cost
+other	en	Restart the network
+other	mixed	Obriši all links
+other	mixed	Upload novi GIS fajl
+outage	latn	Ko je pogođen ako dođe do prekida na K8
+outage	latn	Koliko korisnika ostaje bez interneta zbog presečenog kabla K8
+outage	latn	Prekid kabla K8
+outage	cyrl	Кога погађа квар на каблу К8
+outage	cyrl	Шта ако се прекине ров TR88
+outage	cyrl	Које везе падају ако пукне кабл К8
+outage	en	How many customers lose service when cable K8 breaks
+outage	en	Which users lose connectivity if K8 fails
+outage	en	Who is affected by damage to K8
+outage	mixed	Simuliraj cable failure K8
+capacity	latn	Kapacitet X8a
+capacity	latn	Koliko je slobodno na X8a
+capacity	latn	Imamo li slobodnih vlakana za CX i CY
+capacity	cyrl	Слободна влакна од CX до CY
+capacity	cyrl	Испиши заузетост деонице X8a
+capacity	cyrl	Дај ми слободна влакна у X8a
+capacity	en	How many free fibers are on section X8a
+capacity	en	How many fibres are available between CX and CY
+capacity	en	Show me the free capacity
+capacity	mixed	Pronađi spare fibers između CX i CY
+backup	latn	Rezerva za LINK-8
+backup	latn	Koja je rezervna trasa za LINK-8
+backup	latn	Nađi alternativu za LINK-8
+backup	cyrl	Треба ми резервни пут за LINK-8
+backup	cyrl	Којим алтернативним правцем може да иде LINK-8
+backup	cyrl	Изабери резервну путању за сервис LINK-8
+backup	en	Backup route LINK-8
+backup	en	Is there a second route for LINK-8
+backup	en	Find alternative path for LINK-8
+backup	mixed	Da li postoji backup route za LINK-8
+trace	latn	Kuda ide vlakno iz CX na X8a
+trace	latn	Trasa vlakna 14 iz CX preko X8a
+trace	latn	Prati 14 na X8a od CX
+trace	cyrl	Покажи путању влакна 13
+trace	cyrl	Прати везу за влакно 19 из CX
+trace	cyrl	Где излази влакно 25 из CX на X8a
+trace	en	Trace a fibre from CX via X8a
+trace	en	Where does fiber 17 go from CX through X8a
+trace	en	Follow this fiber
+trace	mixed	Prikaži path vlakna 11 od CX preko X8a
+corridors	latn	Koje trase postoje između CX i CY
+corridors	latn	Prikaži pravce CX CY
+corridors	latn	Koje su zajedničke spojnice između CX i CY
+corridors	cyrl	Како су повезане централе CX и CY
+corridors	cyrl	Број траса од CX до CY
+corridors	cyrl	Све путање од CX до CY
+corridors	en	Paths connecting CX and CY
+corridors	en	Which routes exist between CX and CY
+corridors	en	Any common closures between CX and CY
+corridors	mixed	Koliko ima paths između CX i CY
+closure	latn	Prikaži spojnicu J9
+closure	latn	Koji su kablovi u J9
+closure	latn	Veze u čvoru J9
+closure	cyrl	Прикажи деонице за Ј9
+closure	cyrl	Шта пролази кроз спојницу Ј9
+closure	cyrl	Листа каблова за Ј9
+closure	en	What cables are in J9
+closure	en	Junction J9 connections
+closure	en	Inspect closure J9
+closure	mixed	Koji su cables u spojnici J9
+budget	latn	Optički budžet PON-8
+budget	latn	Izračunaj slabljenje za PON-8
+budget	latn	Koji su gubici na PON-8
+budget	cyrl	Колика је снага на пријему PON-8
+budget	cyrl	Процени оптички буџет PON-8
+budget	cyrl	Губици на траси PON-8
+budget	en	Optical power budget PON-8
+budget	en	Calculate fiber loss for PON-8
+budget	en	Link margin PON-8
+budget	mixed	Izračunaj loss za servis PON-8
+other	latn	Koliko košta optičko vlakno
+other	latn	Izmeni podatke o servisu LINK-8
+other	latn	Rezerviši slobodno vlakno
+other	cyrl	Који је данас датум
+other	cyrl	Помери трасу између CX и CY
+other	cyrl	Шта је оптички кабл
+other	en	What is GIS
+other	en	Can you explain OTDR
+other	en	Reserve a free fiber
+other	mixed	Resetuj servis LINK-8 now

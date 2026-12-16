@@ -1,0 +1,100 @@
+import ml.tensor
+import ml.optim
+import ml.attention
+import ports.data
+import std.io
+
+fn near(value: f32, expected: f32) -> bool {
+    return value >= expected-0.00001f32 and value <= expected+0.00001f32
+}
+
+fn math() {
+    x := [1.0f32,2.0f32,-3.0f32,4.0f32]
+    w := [2.0f32,-1.0f32]
+    y: [2]f32
+    tensor.linear(x[..],w[..],y[..],2,1)
+    tensor.require(y[0] == 0.0f32 and y[1] == -10.0f32)
+    dy := [2.0f32,1.0f32]
+    dx: [4]f32
+    dw := [1.0f32,1.0f32]
+    tensor.linear_backward(x[..],w[..],dy[..],dx[..],dw[..],2,1)
+    tensor.require(dw[0] == 0.0f32 and dw[1] == 9.0f32)
+    tensor.require(dx[0] == 4.0f32 and dx[1] == -2.0f32 and dx[2] == 2.0f32 and dx[3] == -1.0f32)
+    logits := [1000.0f32,-1000.0f32,1000.0f32]
+    loss := tensor.cross_entropy(logits[..],1)
+    tensor.require(near(loss,2000.693147f32) and tensor.argmax(logits[..]) == 0)
+    tensor.require(logits[0] == 0.5f32 and logits[1] == 0.0f32 and logits[2] == 0.5f32)
+    first: [2]f32
+    second: [2]f32
+    state := optim.init(first[..],second[..])
+    gradients := [6.0f32,-8.0f32]
+    optim.step(&state,w[..],gradients[..],2,0.01f32)
+    tensor.require(near(first[0],0.06f32) and near(first[1],-0.08f32))
+    tensor.require(near(w[0],1.99f32) and near(w[1],-0.99f32))
+    tensor.require(gradients[0] == 0.0f32 and gradients[1] == 0.0f32)
+}
+
+fn heads() {
+    q := [0.0f32,1.0f32,0.0f32,1.0f32]
+    k := [0.0f32,0.0f32,0.0f32,1.0f32]
+    v := [2.0f32,3.0f32,6.0f32,7.0f32]
+    input := attention.Projections{query:q[..],key:k[..],value:v[..]}
+    weights: [8]f32
+    output: [4]f32
+    attention.forward(input,2,2,weights[..],output[..])
+    tensor.require(weights[1] == 0.0f32 and weights[5] == 0.0f32)
+    tensor.require(output[0] == 2.0f32 and output[1] == 3.0f32)
+    tensor.require(output[2] == 4.0f32 and near(output[3],5.924234f32))
+}
+
+fn splits() {
+    dataset: data.Dataset
+    owners: [256]i32
+    seen: [4096]bool
+    sizes := [1296,192,192]
+    for part in 0..3 {
+        data.fill(&dataset,part)
+        tensor.require(dataset.count == sizes[part])
+        counts: [8]i32
+        for index in 0..dataset.count {
+            mask := 0
+            key := 0
+            for i in 0..4 {
+                value := dataset.maps[index][i]
+                tensor.require(value >= 0 and value < 8 and (mask & (1 << value)) == 0)
+                mask = mask | (1 << value)
+                key = key*8+value
+                counts[value] += 1
+            }
+            tensor.require(not seen[key])
+            seen[key] = true
+            tensor.require(owners[mask] == 0 or owners[mask] == part+1)
+            owners[mask] = part+1
+        }
+        for i in 0..8 { tensor.require(counts[i] == sizes[part]/2) }
+    }
+}
+
+fn queries() {
+    parsed := data.parse(" A 3 B 1\tC 4 D 2 izlaz B\n")
+    tensor.require(parsed != nothing)
+    input := parsed.!
+    expected := data.record([2,0,3,1],1,13)
+    for i in 0..11 { tensor.require(input.tokens[i] == expected.tokens[i]) }
+    tensor.require(expected.tokens[11] == 0 and expected.tokens[12] == 15)
+    tensor.require(data.parse("A 3 B 1 C 4 D 2 port B 1") == nothing)
+    tensor.require(data.parse("A 3 B 1 C 4 D 3 port B") == nothing)
+    tensor.require(data.parse("A 3 B 1 C 4 D 9 port B") == nothing)
+    tensor.require(data.parse("A 3 B 1 C 4 D 2 port") == nothing)
+    tensor.require(data.parse("B 3 A 1 C 4 D 2 port B") == nothing)
+    tensor.require(data.parse("A 3 B 1 C 4 D 2 port X") == nothing)
+}
+
+fn main() -> i32 {
+    math()
+    heads()
+    splits()
+    queries()
+    io.print("PASS tensor math, Adam, attention, disjoint splits and query parsing\n") else return 1
+    return 0
+}

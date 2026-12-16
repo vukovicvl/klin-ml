@@ -1,0 +1,67 @@
+module routes.metrics
+import routes.topology
+import routes.learning
+import transformer.model
+import ml.output
+import ml.tensor
+
+pub struct Scores {
+    count: i32
+    exact: i32
+    first: i32
+    open: i32
+    open_exact: i32
+    steps: i32
+}
+
+pub fn record(scores: *Scores, actual: *topology.Path, expected: *topology.Path) {
+    scores.count += 1
+    scores.steps += actual.steps
+    if actual.fibers[1] == expected.fibers[1] { scores.first += 1 }
+    matched := topology.same(actual,expected)
+    if matched { scores.exact += 1 }
+    if expected.fibers[expected.steps] == 8 {
+        scores.open += 1
+        if matched { scores.open_exact += 1 }
+    }
+}
+
+// Every topology is tested from all eight ingress fibers. Half the layouts
+// are fully connected. The rest may have gaps, including multiple gaps.
+pub fn measure(parameters: *model.Parameters, part: i32, depth: i32, layouts: i32) -> Scores {
+    tensor.require((part == 1 or part == 2) and layouts > 0)
+    seed := 41003u32 + u32(part)*311u32 + u32(depth)*137u32
+    scores := Scores{}
+    for i in 0..layouts {
+        route := topology.generate(&seed,part,depth,i%2 == 1)
+        for j in 0..8 {
+            prediction := learning.predict(parameters,&route,j)
+            expected := topology.follow(&route,j)
+            record(&scores,&prediction,&expected)
+        }
+    }
+    return scores
+}
+
+pub fn print(label: str, depth: i32, scores: Scores) {
+    output.write(label)
+    output.write(" depth=")
+    output.integer(depth)
+    output.write(" exact=")
+    output.integer(scores.exact)
+    output.write(" total=")
+    output.integer(scores.count)
+    output.write(" accuracy=")
+    output.decimal(f64(scores.exact)/f64(scores.count))
+    output.write(" first_correct=")
+    output.integer(scores.first)
+    output.write(" connected=")
+    output.integer(scores.exact-scores.open_exact)
+    output.write("/")
+    output.integer(scores.count-scores.open)
+    output.write(" open=")
+    output.integer(scores.open_exact)
+    output.write("/")
+    output.integer(scores.open)
+    output.write("\n")
+}

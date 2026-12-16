@@ -1,0 +1,25 @@
+import ports.data
+import ports.task
+import ports.report
+import ports.checkpoint
+import transformer.model
+
+fn main() -> i32 {
+    parameters: model.Parameters
+    if not checkpoint.load(&parameters) {
+        report.write("Missing or invalid model. Run make train.\n")
+        return 1
+    }
+    test: data.Dataset
+    data.fill(&test,2)
+    start := report.now()
+    metrics := task.evaluate(&parameters,&test)
+    elapsed := report.now()-start
+    report.scores("test",metrics)
+    report.write("test_seconds=")
+    report.decimal(elapsed)
+    report.write(" queries_per_second=")
+    report.decimal(f64(metrics.count)/elapsed)
+    report.write("\n")
+    return 0
+}

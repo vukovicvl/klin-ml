@@ -1,0 +1,13 @@
+id,kind,lon,lat
+CA,center,20.30,44.80
+CB,center,20.38,44.80
+CC,center,20.325,44.830
+J1,closure,20.340,44.800
+J2,closure,20.340,44.805
+J3,closure,20.340,44.790
+J4,closure,20.336,44.814
+J5,closure,20.340,44.784
+J6,closure,20.340,44.773
+ODF,odf,20.350,44.815
+U1,user,20.350,44.820
+U2,user,20.360,44.820

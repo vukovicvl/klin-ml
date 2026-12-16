@@ -1,0 +1,124 @@
+import routes.query
+import routes.topology
+import routes.metrics
+import routes.learning
+import ml.tensor
+import transformer.model
+import std.io
+
+fn parse(text: str) -> query.Query {
+    result := query.parse(text)
+    tensor.require(result != nothing)
+    return result.!
+}
+
+fn paths() {
+    input := parse("  1 31845672\t53278146\n")
+    path := topology.follow(&input.route,input.start)
+    tensor.require(path.steps == 2 and path.fibers[0] == 0 and path.fibers[1] == 2 and path.fibers[2] == 1)
+    wrong := path
+    wrong.fibers[1] = 4
+    scores := metrics.Scores{}
+    metrics.record(&scores,&wrong,&path)
+    tensor.require(scores.exact == 0 and scores.first == 0 and scores.count == 1)
+    long := parse("1 31845672 53278146 87654321 28174635 12345678 12345678 12345678 87654321")
+    path = topology.follow(&long.route,long.start)
+    tensor.require(path.steps == 8 and path.fibers[4] == 2 and path.fibers[8] == 5)
+    cut := parse("1 31845672 53-78146 --------")
+    path = topology.follow(&cut.route,cut.start)
+    tensor.require(path.steps == 2 and path.fibers[2] == 8)
+    metrics.record(&scores,&path,&path)
+    tensor.require(scores.open_exact == 1 and scores.open == 1 and scores.exact == 1)
+    early := parse("8 1234567- --------")
+    path = topology.follow(&early.route,early.start)
+    tensor.require(path.steps == 1 and path.fibers[1] == 8)
+}
+
+fn invalid() {
+    tensor.require(query.parse("") == nothing)
+    tensor.require(query.parse("0 12345678 12345678") == nothing)
+    tensor.require(query.parse("9 12345678 12345678") == nothing)
+    tensor.require(query.parse("1 12345678") == nothing)
+    tensor.require(query.parse("1 12345678 123456789") == nothing)
+    tensor.require(query.parse("1 12345678 1234567") == nothing)
+    tensor.require(query.parse("1 12345678 12345671") == nothing)
+    tensor.require(query.parse("1 12345678 1234567x") == nothing)
+    tensor.require(query.parse("1 12345678 12345678 2") == nothing)
+    tensor.require(query.parse("1 -------- -------- -------- -------- -------- -------- -------- -------- --------") == nothing)
+}
+
+fn permutations(row: *topology.Splice, position: i32, used: i32, counts: []i32) {
+    if position == 8 {
+        part := topology.split(row)
+        counts[part] += 1
+        shifted: topology.Splice
+        for j in 0..8 { shifted.links[j] = (row.links[j]+1)%8 }
+        tensor.require(topology.split(&shifted) == part)
+        return
+    }
+    for i in 0..8 {
+        if (used & (1 << i)) != 0 { continue }
+        row.links[position] = i
+        permutations(row,position+1,used | (1 << i),counts)
+    }
+}
+
+fn partitions() {
+    row: topology.Splice
+    counts: [3]i32
+    permutations(&row,0,0,counts[..])
+    tensor.require(counts[0] == 31928 and counts[1] == 4192 and counts[2] == 4200)
+    seed := 771u32
+    for part in 0..3 {
+        for j in 0..64 {
+            route := topology.generate(&seed,part,8,j%2 == 1)
+            for k in 0..8 {
+                tensor.require(topology.split(&route.rows[k]) == part)
+                used := 0
+                for value in route.rows[k].links[..] {
+                    if value == 8 {
+                        tensor.require(j%2 == 1)
+                        continue
+                    }
+                    tensor.require(value >= 0 and value < 8 and (used & (1 << value)) == 0)
+                    used = used | (1 << value)
+                }
+            }
+        }
+    }
+}
+
+// A true stop removes all training signals from the unused suffix.
+fn stopped() {
+    parameters: model.Parameters
+    model.initialize(&parameters,1717u32)
+    original := parse("3 12-45678 12345678")
+    changed := parse("3 12-45678 87654321")
+    left: model.Parameters
+    right: model.Parameters
+    loss := learning.sample(&parameters,&original.route,2,&left)
+    other := learning.sample(&parameters,&changed.route,2,&right)
+    tensor.require(loss == other and loss > 0.0f32)
+    for i in 0..left.values.len { tensor.require(left.values[i] == right.values[i]) }
+}
+
+// Zero weights always pick fiber 1. If prediction used the reference to
+// correct a hop, this intentionally wrong 1 -> 1 -> 1 path would be lost.
+fn independent() {
+    parameters: model.Parameters
+    input := parse("1 31845672 53278146")
+    path := learning.predict(&parameters,&input.route,input.start)
+    truth := topology.follow(&input.route,input.start)
+    tensor.require(path.steps == 2 and path.fibers[1] == 0 and path.fibers[2] == 0)
+    tensor.require(not topology.same(&path,&truth))
+}
+
+fn main() -> i32 {
+    paths()
+    invalid()
+    partitions()
+    stopped()
+    independent()
+    io.print("PASS route parsing, 40320 permutations, complete paths, stops and independent prediction\n") else return 1
+    return 0
+}

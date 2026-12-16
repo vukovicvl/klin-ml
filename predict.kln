@@ -1,0 +1,37 @@
+import std.arena
+import std.io
+import ports.data
+import ports.task
+import ports.checkpoint
+import ports.report
+import transformer.model
+import ml.tensor
+
+fn fail(message: str) -> i32 {
+    _ = io.write_all(2,message)
+    return 1
+}
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    text := io.read_all(&memory,0,4096) else return fail("Cannot read query (max 4096 bytes).\n")
+    parsed := data.parse(text)
+    if parsed == nothing {
+        return fail("Expected four distinct ports from 1 to 8. Example: A 3 B 1 C 4 D 2 port B\n")
+    }
+    parameters: model.Parameters
+    if not checkpoint.load(&parameters) { return fail("Missing or invalid model. Run make train.\n") }
+    example := parsed.!
+    cache: model.Cache
+    guess := task.predict(&parameters,&example,&cache)
+    if guess >= 8 { return fail("The model did not predict a port.\n") }
+    scores := cache.logits[160..176]
+    _ = tensor.softmax(scores)
+    report.write("port=")
+    report.integer(guess+1)
+    report.write(" softmax=")
+    report.decimal(f64(scores[guess]))
+    report.write("\n")
+    return 0
+}

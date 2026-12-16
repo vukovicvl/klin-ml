@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="sr-Latn"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klin ML 0.4 · Simulacija prekida</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#152e3d;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:26px 32px 44px}
+header,.row,.options,.legend,.quick,.counts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{margin-bottom:25px}header b{font-size:22px;letter-spacing:-1px}
+.brand{display:flex;gap:10px;align-items:center}.mark{width:36px;height:36px;background:#11384c;color:#63efcf;text-align:center;font:bold 26px/36px system-ui;border-radius:10px}
+small,.note{font-size:13px;color:#4c6270}h1{margin:0 0 10px;letter-spacing:-1px;font-size:clamp(27px,3.6vw,40px);line-height:1.12}
+h2{font-size:18px;margin:0}.options{justify-content:space-between;gap:20px;margin-bottom:16px}
+button,select{font:inherit;border-radius:9px;border:1px solid #c1d0d7;background:white;color:inherit;cursor:pointer;padding:10px 13px}
+button:hover,button:focus-visible,select:hover{border-color:#178175}select{min-width:255px;font-weight:650;max-width:100%}
+label{display:grid;gap:5px;font-size:14px;color:#345263}.quick{gap:7px}.quick button{font-size:13px;padding:9px 13px}
+.quick .selected{background:#143c4d;color:#fff;border-color:#143c4d}
+.box,.counts{background:white;border:1px solid #d7e0e4;border-radius:16px;padding:18px}
+.counts{margin:19px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.counts div{padding:0 16px;display:flex;align-items:center;gap:14px;border-right:1px solid #dbe2e6}
+.counts div:last-child{border:none}.counts span{font-size:14px;color:#455c69}.counts strong{font-size:30px}
+#workspace{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(330px,1fr);gap:16px;align-items:start}
+#plot{background:#0d2839;border-radius:16px;padding:19px;color:#fff}#plot small,.legend{color:#b5d1de}
+#schema{width:100%;display:block;margin:8px 0 5px}.legend{font-size:13px;gap:7px 17px}.red{color:#ff9482}.green{color:#5de1bb}
+#schema text{text-anchor:middle;fill:#e4f0f5;font:600 16px system-ui,sans-serif;paint-order:stroke;stroke:#0d2839;stroke-width:7}
+#schema .id{fill:#0d2839;stroke:none;font-weight:750}.box h2{margin-bottom:6px}#services{margin-top:15px;display:grid;gap:6px}
+.service{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:9px 10px}
+.service.selected{border:2px solid #17685f;background:#f0f9f7;padding:8px 9px}.service b,.service small{display:block}
+.state{border-radius:6px;padding:4px 8px;font-size:12px;font-weight:650;background:#edf2f5;color:#385566}
+.ok{background:#d6f4e9;color:#096149}.bad{background:#ffe4dc;color:#922f22}
+#detail{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#detail article{display:grid;gap:4px;align-content:start}#detail strong{font-size:16px}#detail code{font:600 15px/1.6 monospace;overflow-wrap:anywhere}
+footer{margin-top:16px}.reason{margin:12px 0 0;line-height:1.6}
+@media(max-width:930px){#workspace{grid-template-columns:1fr}.counts{grid-template-columns:1fr 1fr}.counts div{border:0;padding:0 4px}.options{gap:10px}}
+@media(max-width:600px){main{padding:14px}#detail{grid-template-columns:1fr}.options label,select{width:100%;min-width:0}.counts{padding:10px;gap:8px}.counts div{gap:8px}.counts span{font-size:12px}.counts strong{font-size:25px}.quick button{padding:7px 9px}#plot{padding:12px}.legend{font-size:11px;gap:6px 12px}.brand{font-size:12px}header{margin-bottom:14px}#schema text{font-size:20px}}
+</style>
+<main>
+<header><div class="brand"><div class="mark">K</div><b>Klin ML</b>0.4</div><small>Transportna mreža · sintetički podaci</small></header>
+<div class="options"><div><h1>Simulacija prekida</h1><span class="note">Izaberi objekat i proveri koje usluge imaju rezervnu putanju.</span></div><label>Simulirani prekid<select id="incident"></select></label></div>
+<div class="quick">
+<button data-case="trench:TR01">Rov TR01</button>
+<button data-case="cable:T1">Kabl T1</button>
+<button data-case="fiber:F2:1">Vlakno F2 #1</button>
+<button data-case="trench:TR01 fiber:B1b:11">Rov i rezervno vlakno</button>
+<button data-case="trench:TR01 cable:B1">Rov i rezervni kabl</button>
+</div>
+<section id="counts" class="counts" aria-live="polite"></section>
+<div id="workspace">
+<section id="plot">
+<div class="row"><h2 id="heading"></h2><small>Šema bez razmere</small></div>
+<svg id="schema" viewBox="0 0 760 445" role="img" aria-label="Mreža sa označenim prekidom i rezervom"></svg>
+<div class="legend"><span class="red">┄ Prekid</span><span>━ Izabrana usluga</span><span class="green">━ Predlog rezerve</span><span>· Ostale deonice</span></div>
+</section>
+<section class="box"><h2>Usluge</h2><small>Izaberi red za pregled vlakana.</small><div id="services"></div><p id="reason" class="note reason"></p></section>
+</div>
+<section id="detail" class="box" aria-live="polite"></section>
+<footer class="note">Proračun koristi samo upisane veze i objekte. Redosled usluga određuje prioritet. Predlozi ne menjaju mrežu niti potvrđuju da je usluga uspostavljena.</footer>
+</main>
+<script>
+const DATA={"services":{"TRUNK-A":{"user":"Org-A","start":"CA","end":"CB","path":{"meters":6900,"steps":[["T1a",501],["T1b",501]]}},"TRUNK-B":{"user":"Org-B","start":"CA","end":"CB","path":{"meters":6900,"steps":[["T1a",15],["T1b",15]]}},"SOUTH":{"user":"Org-C","start":"CA","end":"CB","path":{"meters":9600,"steps":[["B1a",1],["B1b",12]]}},"PON-1":{"user":"Home-1","start":"CC","end":"U1","path":{"meters":6850,"steps":[["F1",49],["F2",1],["D1",1]]}},"PON-2":{"user":"Home-2","start":"CC","end":"U2","path":{"meters":7260,"steps":[["F1",49],["F2",2],["D2",1]]}}},"scenarios":{"cable:B1":{"down":["B1a","B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"cable:D1":{"down":["D1"],"strands":[],"customers":1,"unresolved":["PON-1"],"unknown":[],"proposals":{}},"cable:D2":{"down":["D2"],"strands":[],"customers":1,"unresolved":["PON-2"],"unknown":[],"proposals":{}},"cable:E1":{"down":["E1a","E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"cable:E2":{"down":["E2a","E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"cable:E3":{"down":["E3a","E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"cable:E4":{"down":["E4a","E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"cable:F":{"down":["F1"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"cable:G":{"down":["F2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"cable:T1":{"down":["T1a","T1b"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"chamber:CH01":{"down":["T1a","F1"],"strands":[],"customers":4,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"chamber:CH02":{"down":["T1a","E2a"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"chamber:CH03":{"down":["T1b"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"chamber:CH04":{"down":["E1a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"chamber:CH05":{"down":["E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"chamber:CH07":{"down":["E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"chamber:CH09":{"down":["E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"chamber:CH10":{"down":["E4a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"chamber:CH11":{"down":["E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"chamber:CH12":{"down":["B1a"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"chamber:CH13":{"down":["B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"chamber:CH15":{"down":["F2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"chamber:CH16":{"down":["D1","D2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"duct:DU01":{"down":["T1a","F1"],"strands":[],"customers":4,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"duct:DU02":{"down":["T1a"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"duct:DU03":{"down":["T1b"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"duct:DU04":{"down":["E1a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU05":{"down":["E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU06":{"down":["E2a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU07":{"down":["E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU08":{"down":["E3a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU09":{"down":["E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU10":{"down":["E4a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU11":{"down":["E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"duct:DU12":{"down":["B1a"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"duct:DU13":{"down":["B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"duct:DU15":{"down":["F2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"duct:DU16":{"down":["D1","D2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"microduct:MD01":{"down":["T1a"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"microduct:MD02":{"down":["T1a"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"microduct:MD03":{"down":["T1b"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"microduct:MD04":{"down":["E1a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD05":{"down":["E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD06":{"down":["E2a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD07":{"down":["E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD08":{"down":["E3a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD09":{"down":["E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD10":{"down":["E4a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD11":{"down":["E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"microduct:MD12":{"down":["B1a"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"microduct:MD13":{"down":["B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"microduct:MD14":{"down":["F1"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"microduct:MD15":{"down":["F2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"section:B1a":{"down":["B1a"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"section:B1b":{"down":["B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"section:D1":{"down":["D1"],"strands":[],"customers":1,"unresolved":["PON-1"],"unknown":[],"proposals":{}},"section:D2":{"down":["D2"],"strands":[],"customers":1,"unresolved":["PON-2"],"unknown":[],"proposals":{}},"section:E1a":{"down":["E1a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E1b":{"down":["E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E2a":{"down":["E2a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E2b":{"down":["E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E3a":{"down":["E3a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E3b":{"down":["E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E4a":{"down":["E4a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:E4b":{"down":["E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"section:F1":{"down":["F1"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"section:F2":{"down":["F2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"section:T1a":{"down":["T1a"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"section:T1b":{"down":["T1b"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"site:CA":{"down":["T1a","E1a","E2a","E3a","E4a","B1a"],"strands":[],"customers":3,"unresolved":["TRUNK-A","TRUNK-B","SOUTH"],"unknown":[],"proposals":{}},"site:CB":{"down":["T1b","E1b","E2b","E3b","E4b","B1b"],"strands":[],"customers":3,"unresolved":["TRUNK-A","TRUNK-B","SOUTH"],"unknown":[],"proposals":{}},"site:CC":{"down":["F1"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"site:J1":{"down":["T1a","T1b","F1","F2"],"strands":[],"customers":4,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"site:J2":{"down":["E1a","E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"site:J3":{"down":["E2a","E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"site:J4":{"down":["E3a","E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"site:J5":{"down":["E4a","E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"site:J6":{"down":["B1a","B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"site:ODF":{"down":["F2","D1","D2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"site:U1":{"down":["D1"],"strands":[],"customers":1,"unresolved":["PON-1"],"unknown":[],"proposals":{}},"site:U2":{"down":["D2"],"strands":[],"customers":1,"unresolved":["PON-2"],"unknown":[],"proposals":{}},"trench:TR01":{"down":["T1a","E1a","F1"],"strands":[],"customers":4,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"trench:TR02":{"down":["T1a"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"trench:TR03":{"down":["T1b"],"strands":[],"customers":2,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]},"TRUNK-B":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"trench:TR05":{"down":["E1b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR06":{"down":["E2a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR07":{"down":["E2b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR08":{"down":["E3a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR09":{"down":["E3b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR10":{"down":["E4a"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR11":{"down":["E4b"],"strands":[],"customers":0,"unresolved":[],"unknown":[],"proposals":{}},"trench:TR12":{"down":["B1a"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"trench:TR13":{"down":["B1b"],"strands":[],"customers":1,"unresolved":[],"unknown":[],"proposals":{"SOUTH":{"meters":7000,"steps":[["E1a",1],["E1b",1]]}}},"trench:TR15":{"down":["F2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"trench:TR16":{"down":["D1","D2"],"strands":[],"customers":2,"unresolved":["PON-1","PON-2"],"unknown":[],"proposals":{}},"fiber:F2:1":{"down":[],"strands":[["F2",1]],"customers":1,"unresolved":["PON-1"],"unknown":[],"proposals":{}},"fiber:T1a:501":{"down":[],"strands":[["T1a",501]],"customers":1,"unresolved":[],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",2],["B1b",11]]}}},"trench:TR01 fiber:B1b:11":{"down":["T1a","E1a","F1"],"strands":[["B1b",11]],"customers":4,"unresolved":["TRUNK-B","PON-1","PON-2"],"unknown":[],"proposals":{"TRUNK-A":{"meters":9600,"steps":[["B1a",4],["B1b",9]]}}},"trench:TR01 cable:B1":{"down":["T1a","E1a","B1a","B1b","F1"],"strands":[],"customers":5,"unresolved":["TRUNK-A","TRUNK-B","PON-1","PON-2"],"unknown":[],"proposals":{"SOUTH":{"meters":7300,"steps":[["E2a",1],["E2b",1]]}}}}};
+const el=id=>document.getElementById(id);
+const menu=el("incident"), services=DATA.services;
+const names={site:"Čvor",cable:"Kabl",section:"Deonica",fiber:"Vlakno",trench:"Rov",duct:"Cev",microduct:"Mikrocev",chamber:"Okno"};
+const asTitle=s=>s.split(" ").map(k=>{const [type,id,n]=k.split(":");return names[type]+" "+id+(n?" #"+n:"")}).join(" + ");
+for(const key of Object.keys(DATA.scenarios))menu.add(new Option(asTitle(key),key));
+let current;
+const proposal=k=>current.proposals[k];
+const missing=k=>current.unresolved.includes(k);
+const status=k=>proposal(k)?["ok","Ima rezervu"]:missing(k)?["bad","Bez rezerve"]:current.unknown.includes(k)?["","Neizvesno"]:["","Bez uticaja"];
+function draw(s,backup){
+ const active=Object.fromEntries(s.path.steps),reserve=Object.fromEntries(backup?.steps||[]);
+ let svg='<defs><pattern id="dot" width="18" height="18" patternUnits="userSpaceOnUse"><circle fill="#214152" cx="8" cy="8" r="0.9"/></pattern></defs><rect fill="url(#dot)" width="760" height="445"/>';
+ const nodes={CA:[56,267],CB:[704,267],CC:[98,44],ODF:[535,55],U1:[697,24],U2:[697,87]};
+ const links=[["F1","M98 44 H230 L380 125",226,30],["F2","M380 125 L535 55",442,65],["D1","M535 55 L697 24",610,22],["D2","M535 55 L697 87",608,96]];
+ ["T1","E1","E2","E3","E4","B1"].forEach((name,i)=>{
+  const y=125+i*58;
+  nodes["J"+(i+1)]=[380,y];
+  links.push([name+"a","M56 267 L173 "+y+" H380",260,y-10],[name+"b","M380 "+y+" H587 L704 267",500,y-10]);
+ });
+ const order=k=>(reserve[k]?4:active[k]?3:current.down.includes(k)?2:1);
+ for(const [k,d,x,y] of links.sort((a,b)=>order(a[0])-order(b[0]))){
+  const strand=current.strands.find(v=>v[0]===k);
+  const broken=current.down.includes(k)||strand&&(active[k]===strand[1]||!active[k]&&!reserve[k]);
+  const color=broken?"#ff8877":reserve[k]?"#56dfb2":active[k]?"#ffffff":"#4e7084";
+  const fiber=reserve[k]||active[k]||strand?.[1];
+  svg+='<path d="'+d+'" stroke="'+color+'" stroke-width="'+(order(k)>1||broken?5:2.5)+'" fill="none" stroke-linejoin="round" '+(broken?'stroke-dasharray="9 6"':'')+'/>';
+  svg+='<text x="'+x+'" y="'+y+'" style="fill:'+(order(k)>1||broken?color:"#acc4ce")+'">'+k+(fiber?" #"+fiber:"")+'</text>';
+ }
+ for(const [id,[x,y]] of Object.entries(nodes)){
+  const color=menu.value==="site:"+id?"#ff8877":s.start===id||s.end===id?"white":"#c3dae2";
+  svg+='<g transform="translate('+x+' '+y+')"><rect x="-27" y="-17" width="54" height="34" rx="'+(id.startsWith("J")?17:7)+'" fill="'+color+'"/><text class="id" y="6">'+id+'</text></g>';
+ }
+ el("schema").innerHTML=svg;
+}
+function details(title,path){
+ const name='<small>'+title+'</small>';
+ if(!path)return name;
+ const route=path.steps.map(([s,f])=>s+" #"+f).join(" → ");
+ return name+'<strong>'+path.meters.toLocaleString("sr-Latn")+' m</strong><code>'+route+'</code>';
+}
+function choose(key){
+ const s=services[key],backup=proposal(key);
+ el("heading").textContent=key+" · "+s.start+" → "+s.end;
+ document.querySelectorAll(".service").forEach(b=>{b.classList.toggle("selected",b.dataset.id===key);b.setAttribute("aria-pressed",b.dataset.id===key)});
+ let text="Na izabranoj putanji nema evidentiranog prekida.";
+ if(backup)text="Predložena vlakna su slobodna i nemaju zajedničke upisane rizike sa glavnom trasom osim krajnjih čvorova.";
+ if(missing(key))text="Nema slobodne nezavisne putanje koja zadovoljava sve uslove u ovom scenariju.";
+ if(current.unknown.includes(key))text="Podaci o fizičkim objektima nisu potpuni.";
+ const broken=current.strands.map(v=>v[0]+" #"+v[1]).concat(current.down);
+ el("reason").textContent="Prekid obuhvata "+broken.join(", ")+".";
+ el("detail").innerHTML="<article>"+details("Glavna putanja",s.path)+"</article><article>"+details(backup?"Predložena rezerva":status(key)[1],backup)+'<small>'+text+'</small></article>';
+ draw(s,backup);
+}
+function display(value){
+ menu.value=value;current=DATA.scenarios[value];
+ document.querySelectorAll("[data-case]").forEach(b=>b.classList.toggle("selected",b.dataset.case===value));
+ const p=Object.keys(current.proposals).length,u=current.unresolved.length;
+ const stats=[[p+u,"Pogođene usluge"],[current.customers,"Korisnici"],[p,"Sa predlogom"],[u,"Bez rezerve"]];
+ el("counts").innerHTML=stats.map(([n,k])=>"<div><strong>"+n+"</strong><span>"+k+"</span></div>").join("");
+ el("services").replaceChildren();
+ for(const [key,s] of Object.entries(services)){
+  const b=document.createElement("button"),[css,label]=status(key);
+  b.className="service";b.dataset.id=key;
+  b.innerHTML="<span><b>"+key+"</b><small>"+s.user+" · "+s.start+" → "+s.end+'</small></span><span class="state '+css+'">'+label+"</span>";
+  b.onclick=()=>choose(key);el("services").append(b);
+ }
+ choose(Object.keys(services).find(k=>proposal(k)||missing(k))||"TRUNK-A");
+}
+menu.onchange=()=>display(menu.value);
+document.querySelectorAll("[data-case]").forEach(b=>b.onclick=()=>display(b.dataset.case));
+display("trench:TR01");
+</script></html>

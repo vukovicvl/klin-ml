@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="sr-Latn"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klin ML · Transportna mreža</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f5;color:#19313d;font:15px/1.45 system-ui,sans-serif}
+header,main{max-width:1260px;margin:auto;padding:24px 32px}header,.row,.legend,.summary,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:6px}header b{letter-spacing:-1px;font-size:23px}small,.hint,.legend{font-size:13px;color:#506573}
+.brand{display:inline-flex;gap:12px;align-items:center}.brand svg{background:#123443;border-radius:11px}
+h1{font-size:clamp(25px,3.3vw,40px);margin:0 0 8px;line-height:1.18;letter-spacing:-1.2px}
+p{margin:0 0 18px}h2{font-size:18px;margin:2px 0 12px}.row{justify-content:space-between}
+.box,nav{background:#fff;border-radius:16px;border:1px solid #d6e0e3;padding:20px}
+nav{margin-bottom:16px;gap:20px}label{display:grid;gap:5px;font-size:13px;font-weight:600;flex:auto}
+button,select{font:inherit;color:inherit;background:#fff;padding:9px 12px;border-radius:8px;border:1px solid #bdcdd3;cursor:pointer}
+select{font-size:16px;min-width:116px}button:hover,select:hover,button:focus-visible{background:#e6f6f2;border-color:#0e8273}
+button{font-size:13px;font-weight:600}nav button{margin-top:23px}
+#layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(290px,1fr);gap:16px;align-items:start}
+#plot{background:#102c3a;overflow:hidden;color:#f1fbfc;border-radius:16px}#plot .row{padding:18px 22px 0}
+#plot small,.legend{color:#bad0db}.legend{padding:12px 22px 18px;gap:21px}.legend span:first-child{color:#60f2c9}
+#map{display:block;width:100%;font:600 15px system-ui,sans-serif}
+#map text{fill:#ecf9fc}#map .segment{font:500 14px monospace;text-anchor:middle;fill:#bed3dd;stroke:#102c3a;stroke-width:6;paint-order:stroke}
+#map .highlight{fill:#6efbd7;font-weight:700}#map .id{fill:#102c3a;text-anchor:middle;font-size:15px;font-weight:750}
+#path{min-height:290px}.summary{margin-bottom:15px;justify-content:space-between}
+.summary strong{font-size:26px;letter-spacing:-1px}.tag{border-radius:6px;background:#dff7ec;color:#11594c;padding:5px 9px;font-size:13px;font-weight:650}
+.stop{color:#85350c;background:#fff0d6}.hop{padding:6px 0 6px 18px;margin-left:5px;border-left:2px solid #b0d8d3;color:#405763;font-size:14px}
+.node{font-weight:650;display:flex;align-items:center;gap:10px}.node:before{content:"";background:#138576;border:3px solid #c6e9df;width:6px;height:6px;border-radius:50%}
+#branches{display:flex;gap:6px;margin-bottom:8px}button.selected{background:#125c58;color:#fff}
+#review{margin-top:16px}#review p{margin:0 0 12px}#flags{display:flex;gap:8px;flex-wrap:wrap}
+#flags button{color:#864200;border-color:#e4d7bd;background:#fffaf0}#flags button:hover{background:#ffe6bb}
+#presets{margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap}#presets button{font-weight:500}
+@media(max-width:880px){#layout{grid-template-columns:1fr}header,main{padding:16px}nav{gap:8px;padding:14px}nav button{margin-top:0}#map .segment{font-size:16px}}
+@media(max-width:520px){header,main{padding:12px}.legend{gap:7px;padding:10px;font-size:11px}#plot .row{padding:12px 12px 0}nav label{min-width:42%}select{min-width:98px;width:100%}nav button{margin-top:22px}}
+</style>
+<header><div class="brand"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><path d="M10 8V30M28 8L13 19L28 30" stroke="#65f0c5" stroke-width="3" fill="none"/><g fill="white"><circle cx="28" cy="8" r="3"/><circle cx="28" cy="30" r="3"/></g></svg><b>Klin ML</b> 0.3</div><small>Sintetička mreža · lokalni prikaz</small></header>
+<main>
+<h1>Praćenje optičkog vlakna</h1>
+<p class="hint">Izaberi početnu tačku, deonicu i vlakno. Klin je izračunao putanje iz evidencije spojeva.</p>
+<nav aria-label="Izbor putanje">
+<label>Polazište<select id="site"></select></label>
+<label>Deonica<select id="section"></select></label>
+<label>Vlakno<select id="fiber"></select></label>
+<button id="reverse">Obrni smer ↔</button>
+</nav>
+<div id="layout">
+<div><section id="plot"><div class="row"><strong>Šema mreže</strong><small>3 centrale · 12 deonica</small></div>
+<svg id="map" viewBox="0 0 760 422" role="img" aria-label="Šema optičkih deonica sa označenom putanjom"></svg>
+<div class="legend"><span>━ Izabrana putanja</span><span>▣ Centrala</span><span>● Spojnica</span><span>Nije u razmeri</span></div></section>
+<div id="presets"><button data-key="CA/T1a/501">Prolaz kroz spojnice</button><button data-key="CA/T1a/1">Promena kabla</button><button data-key="CC/T2a/49">Razdelnik 1 ∶ 2</button><button data-key="CB/T1c/49">Bez nastavka</button></div>
+</div>
+<section class="box" id="path" aria-live="polite"></section>
+</div>
+<section class="box" id="review"><h2>J1 · Predlozi za proveru</h2>
+<p class="hint">Transformer je izdvojio ove spojeve zbog rasporeda okolnih vlakana. Klikom pratiš upisanu vezu. U primeru su T2a 145 i 146 namerno zamenjeni, a ostala upozorenja su lažna.</p>
+<div id="flags"></div></section>
+</main>
+<script>
+const data=__TRANSPORT_DATA__;
+const el=id=>document.getElementById(id);
+const points={CA:[71,84],CB:[683,119],CC:[74,307],J1:[262,150],J2:[480,62],J3:[460,276],"ODF-B":[544,346],U1:[443,395],U2:[671,391]};
+const bends={T1a:[165,56],P1:[144,158],X1:[478,173],T2c:[642,300]};
+const captions={T1a:[169,75],P1:[144,156],T1b:[351,91],T1c:[586,81],T2a:[146,216],T2b:[334,231],T2c:[621,253],X1:[572,138],D1:[489,205],F1:[491,330],F2:[474,362],F3:[622,358]};
+const label={center:"Centrala",closure:"Spojnica",odf:"ODF",user:"Korisnik"};
+const km=m=>(m/1000).toLocaleString("sr-Latn",{maximumFractionDigits:3})+" km";
+const source=el("site"),section=el("section"),fiber=el("fiber"),routes=data.routes;
+const groups={};
+for(const key in routes){const [s,c,f]=key.split("/");((groups[s]??={})[c]??=[]).push(+f)}
+function options(sel,items,value,render){
+ sel.replaceChildren(...items.map(v=>new Option(render(v),v)));
+ if(value!==undefined)sel.value=value;
+}
+options(source,Object.keys(groups),"CA",v=>v+" · "+label[data.nodes[v].kind]);
+function selectPath(key){
+ const [s,c,f]=key.split("/");
+ source.value=s;
+ options(section,Object.keys(groups[s]),c,v=>v+" · "+data.segments[v].fibers+" vl.");
+ options(fiber,groups[s][section.value],f,v=>v);
+ draw(0);
+}
+source.onchange=()=>selectPath(source.value);
+section.onchange=()=>selectPath(source.value+"/"+section.value);
+fiber.onchange=()=>draw(0);
+function map(steps,sourceId){
+ const marked=Object.fromEntries(steps.map(([s,f])=>[s,f]));
+ const active=new Set([sourceId,...steps.map(e=>e[2])]);
+ let svg='<defs><pattern id="dots" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".9" fill="#254452"/></pattern></defs><rect width="760" height="422" fill="url(#dots)"/>';
+ const ids=Object.keys(data.segments).sort((a,b)=>Number(a in marked)-Number(b in marked));
+ for(const key of ids){
+  const seg=data.segments[key],a=points[seg.start],b=points[seg.end],on=key in marked;
+  const d="M"+a+(bends[key]?" Q"+bends[key]+" ":" L")+b;
+  svg+='<path d="'+d+'" fill="none" stroke="'+(on?"#55efc3":"#527381")+'" stroke-width="'+(on?5:2.5)+'"/>';
+ }
+ for(const k of ids){
+  const [x,y]=captions[k];
+  svg+='<text class="segment '+(marked[k]?"highlight":"")+'" x="'+x+'" y="'+y+'">'+k+(marked[k]?" · "+marked[k]:"")+'</text>';
+ }
+ for(const [id,[x,y]] of Object.entries(points)){
+  const color=active.has(id)?"#6df7cd":"#c7dce5",kind=data.nodes[id].kind,w=kind==="odf"?68:50;
+  svg+='<g transform="translate('+x+' '+y+')">';
+  svg+=kind==="closure"?'<circle r="21" fill="'+color+'"/>':'<rect x="'+(-w/2)+'" y="-17" width="'+w+'" height="34" rx="7" fill="'+color+'"/>';
+  svg+='<text class="id" y="5">'+id+'</text></g>';
+ }
+ el("map").innerHTML=svg;
+}
+function draw(branch){
+ const s=source.value,key=[s,section.value,fiber.value].join("/"),paths=routes[key];
+ const [status,meters,steps]=paths[branch],last=steps.at(-1),to=last[2];
+ const reverse=[to,last[0],last[1]].join("/");
+ el("reverse").disabled=!(reverse in routes);
+ el("reverse").onclick=()=>{
+   selectPath(reverse);
+   const match=routes[reverse].findIndex(p=>p[2].at(-1)[2]===s&&p[2].at(-1)[0]===key.split("/")[1]&&p[2].at(-1)[1]===+key.split("/")[2]);
+   if(match>=0)draw(match);
+ };
+ map(steps,s);
+ let html='<div class="row"><h2>'+s+' → '+to+'</h2><small>'+steps.length+(steps.length===1?" deonica":steps.length<5?" deonice":" deonica")+'</small></div>';
+ if(paths.length>1){
+  html+='<div id="branches">'+paths.map((p,i)=>'<button data-i="'+i+'" class="'+(i===branch?"selected":"")+'">Grana '+p[2].at(-1)[2]+'</button>').join("")+'</div>';
+ }
+ html+='<div class="summary"><strong>'+km(meters)+'</strong><span class="tag '+(status==="terminal"?"":"stop")+'">'+(status==="terminal"?"Do odredišta":"Bez nastavka")+'</span></div>';
+ const node=id=>'<div class="node">'+id+' <small>'+label[data.nodes[id].kind]+'</small></div>';
+ html+=node(s);
+ for(const [seg,f,end] of steps){
+  html+='<div class="hop"><b>'+seg+' · vlakno '+f+'</b> &nbsp; '+km(data.segments[seg].length_m)+'</div>'+node(end);
+ }
+ el("path").innerHTML=html;
+ document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>draw(+b.dataset.i));
+}
+for(const w of data.warnings){
+ const b=document.createElement("button");
+ b.textContent=w.left+" #"+w.first+" ↔ "+w.right+" #"+w.second;
+ b.dataset.key=[data.segments[w.left].start,w.left,w.first].join("/");
+ el("flags").append(b);
+}
+document.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>selectPath(b.dataset.key));
+selectPath("CA/T1a/501");
+</script></html>

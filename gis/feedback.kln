@@ -1,0 +1,122 @@
+module gis.feedback
+import gis.patterns
+import gis.synthetic
+import gis.network
+import gis.wire
+import transformer.model
+import transformer.storage
+import ml.optim
+import ml.tensor
+import ml.output
+import std.arena
+
+pub fn load(weights: *model.Parameters) -> bool {
+    return storage.load(weights,"models/splices-v4.bin","KLINML-SPLICES-v4\n")
+}
+
+fn update(weights: *model.Parameters, gradient: *model.Parameters, features: *patterns.Features, label: i32) {
+    cache: model.Cache
+    model.forward(weights,features.tokens[..],&cache)
+    scores := cache.logits[144..146]
+    _ = tensor.cross_entropy(scores,label)
+    delta: [160]f32
+    delta[144] = scores[0]
+    delta[145] = scores[1]
+    delta[144+label] -= 1.0f32
+    model.backward(weights,features.tokens[..],&cache,delta[..],gradient)
+}
+
+// Rehearse synthetic examples alongside field labels. Start every candidate
+// from v3, so repeating a training command does not repeatedly fit the same labels.
+fn fit(g: *network.Graph, origins: []i32, labels: []i32) {
+    weights: model.Parameters
+    wire.check(patterns.load(&weights),"missing or invalid splices-v3.bin")
+    first: model.Parameters
+    second: model.Parameters
+    state := optim.init(first.values[..],second.values[..])
+    seed := 6017u32
+    for step in 0..32 {
+        gradients: model.Parameters
+        for i in 0..4 {
+            j := optim.next(&seed)%u32(origins.len)
+            features := patterns.observe(g,origins[j])
+            update(&weights,&gradients,&features,labels[j])
+            _ = synthetic.sample(&weights,&gradients,&seed)
+        }
+        optim.step(&state,weights.values[..],gradients.values[..],8,0.0003f32)
+    }
+    wire.check(storage.save(&weights,"models/splices-v4.bin","KLINML-SPLICES-v4\n"),"cannot save candidate")
+}
+
+fn display(g: *network.Graph, end: i32, label: i32, eligible: bool) {
+    output.write("F ")
+    output.integer(g.mate[end])
+    output.write(" ")
+    output.integer(label)
+    if eligible { output.write(" 1\n") }
+    else { output.write(" 0\n") }
+}
+
+fn compare(g: *network.Graph, origins: []i32, labels: []i32) {
+    original: model.Parameters
+    candidate: model.Parameters
+    wire.check(patterns.load(&original) and load(&candidate),"missing or invalid v3 or v4 model")
+    for i in 0..origins.len {
+        features := patterns.observe(g,origins[i])
+        output.write("V ")
+        output.integer(labels[i])
+        output.write(" ")
+        output.decimal(f64(patterns.score(&original,&features)))
+        output.write(" ")
+        output.decimal(f64(patterns.score(&candidate,&features)))
+        output.write("\n")
+    }
+}
+
+// The reference label is derived from an independently observed peer.
+// Repeated ends, contradictory observations and splitter data are rejected.
+pub fn run(memory: *arena.Arena, g: *network.Graph, r: *wire.Reader, mode: i32) {
+    n := wire.number(r)
+    wire.check(n <= 200000,"too many observations")
+    origins := wire.array(memory,n,0)
+    labels := wire.array(memory,n,0)
+    seen := wire.array(memory,i32(g.mate.len),0)
+    size := 0
+    changed := 0
+    r.table = "observations"
+    for i in 0..n {
+        r.row = i+1
+        site := wire.number(r)
+        left := wire.number(r)
+        fiber := wire.number(r)
+        right := wire.number(r)
+        number := wire.number(r)
+        end := network.terminal(g,r,site,left,fiber)
+        wire.ensure(r,seen[end] == 0,"repeated observed end")
+        wire.ensure(r,g.kind[end] != 4 and g.kind[end] != 5,"one-to-many observation unsupported")
+        seen[end] = 1
+        observed := -1
+        if number > 0 {
+            observed = network.terminal(g,r,site,right,number)
+            wire.ensure(r,left != right and seen[observed] == 0,"repeated target or invalid section")
+            seen[observed] = 1
+        }
+        label := 0
+        if g.mate[end] != observed { label = 1 }
+        features := patterns.observe(g,end)
+        eligible := g.kind[end] == 1 and features.support >= 3
+        if mode == 7 { display(g,end,label,eligible) }
+        if not eligible { continue }
+        origins[size] = end
+        labels[size] = label
+        size += 1
+        changed += label
+    }
+    wire.finish(r)
+    if mode == 7 { return }
+    wire.check(size > 0,"no eligible confirmed observations")
+    if mode == 8 {
+        wire.check(changed > 0 and changed < size,"training needs examples of both classes")
+        fit(g,origins[..size],labels[..size])
+    } else { compare(g,origins[..size],labels[..size]) }
+}

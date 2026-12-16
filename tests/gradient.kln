@@ -1,0 +1,70 @@
+import ports.task
+import ports.data
+import transformer.model
+import ml.tensor
+import std.io
+import ports.report
+
+extern "c" fn fabsf(value: f32) -> f32
+
+fn loss(parameters: *model.Parameters, example: *data.Record) -> f32 {
+    scratch: model.Cache
+    delta: [192]f32
+    model.forward(parameters,example.tokens[..12],&scratch)
+    return task.objective(scratch.logits[..],example,delta[..])
+}
+
+fn derivative(parameters: *model.Parameters, example: *data.Record, index: i32) -> f32 {
+    before := parameters.values[index]
+    step := 0.001f32
+    parameters.values[index] = before+step
+    plus := loss(parameters,example)
+    parameters.values[index] = before-step
+    minus := loss(parameters,example)
+    parameters.values[index] = before
+    return (plus-minus)/(2.0f32*step)
+}
+
+// Compare every entry, including expected zeros for tokens absent from the record.
+fn check_gradient(parameters: *model.Parameters, gradient: *model.Parameters, example: *data.Record) -> bool {
+    maximum := 0.0f32
+    for index in 0..i32(parameters.values.len) {
+        analytic := gradient.values[index]
+        numeric := derivative(parameters,example,index)
+        error := fabsf(numeric-analytic)
+        if not tensor.finite(error) or error > 0.001f32 + 0.01f32*fabsf(analytic) {
+            report.write("Gradient mismatch at index ")
+            report.integer(index)
+            report.write("\n")
+            return false
+        }
+        if error > maximum { maximum = error }
+    }
+    report.write("max_gradient_error=")
+    report.decimal(f64(maximum))
+    report.write("\n")
+    return true
+}
+
+fn main() -> i32 {
+    parameters: model.Parameters
+    gradient: model.Parameters
+    cache: model.Cache
+    model.initialize(&parameters,20261214u32)
+    example := data.record([2,6,5,0],1,12)
+    _ = task.sample(&parameters,&example,&cache,&gradient)
+    if not check_gradient(&parameters,&gradient,&example) { return 1 }
+    model.forward(&parameters,example.tokens[..12],&cache)
+    original := cache.logits
+    for cut in 1..12 {
+        previous := example.tokens[cut]
+        example.tokens[cut] = (previous+1)%16
+        model.forward(&parameters,example.tokens[..12],&cache)
+        for i in 0..cut*16 { if original[i] != cache.logits[i] { return 2 } }
+        example.tokens[cut] = previous
+        model.forward(&parameters,example.tokens[..cut],&cache)
+        for i in 0..cut*16 { if original[i] != cache.logits[i] { return 3 } }
+    }
+    io.print("PASS all 4880 gradients on one record and causal prefix invariance\n") else return 4
+    return 0
+}

@@ -1,0 +1,86 @@
+module transformer.storage
+import transformer.model
+import ml.tensor
+import std.arena
+import std.str
+import std.io
+
+extern "c" fn mkstemp(template: *u8) -> i32
+extern "c" fn rename(source: *u8, destination: *u8) -> i32
+extern "c" fn unlink(path: *u8) -> i32
+extern "c" fn close(fd: i32) -> i32
+
+fn bytes(parameters: *model.Parameters) -> []u8 {
+    tensor.require(parameters.values.len*4 == 19520)
+    raw := *[19520]u8(&parameters.values)
+    return raw.*[..]
+}
+
+// FNV-1a detects accidental corruption of the payload.
+fn checksum(payload: []u8) -> u32 {
+    value := 2166136261u32
+    for byte in payload { value = (value ^ u32(byte))*16777619u32 }
+    return value
+}
+
+fn valid(parameters: *model.Parameters) -> bool {
+    for value in parameters.values[..] {
+        if not tensor.finite(value) or value < -100.0f32 or value > 100.0f32 { return false }
+    }
+    return true
+}
+
+fn write_file(fd: i32, header: str, payload: []u8) -> bool {
+    hash := checksum(payload)
+    tag := *[4]u8(&hash)
+    io.write_all(fd,header) else return false
+    io.write_all(fd,payload) else return false
+    io.write_all(fd,tag.*[..]) else return false
+    return true
+}
+
+pub fn save(parameters: *model.Parameters, path: str, header: str) -> bool {
+    if not valid(parameters) { return false }
+    return save_bytes(bytes(parameters),path,header)
+}
+
+pub fn save_bytes(payload: []u8, path: str, header: str) -> bool {
+    for byte in path { if byte == 0 { return false } }
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    target := str.cstr(&memory,path)
+    template := str.cstr(&memory,"models/.weights-XXXXXX")
+    if target == nothing or template == nothing { return false }
+    fd := mkstemp(template.!)
+    if fd < 0 { return false }
+    written := write_file(fd,header,payload)
+    closed := close(fd)
+    if written and closed == 0 and rename(template.!,target.!) == 0 { return true }
+    _ = unlink(template.!)
+    return false
+}
+
+// Only replace the recipient after checking the entire file.
+pub fn load(parameters: *model.Parameters, path: str, header: str) -> bool {
+    candidate: model.Parameters
+    if not load_bytes(bytes(&candidate),path,header) or not valid(&candidate) { return false }
+    parameters.* = candidate
+    return true
+}
+
+pub fn load_bytes(output: []u8, path: str, header: str) -> bool {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    file := io.open_read(&memory,path) else return false
+    defer io.close(&file)
+    start := header.len
+    end := start + output.len
+    content := io.read_all(&memory,file.descriptor,end+4) else return false
+    if content.len != end+4 or not str.starts_with(content,header) { return false }
+    payload := content[start..end]
+    hash := checksum(payload)
+    tag := *[4]u8(&hash)
+    if not str.equal(content[end..],tag.*[..]) { return false }
+    for i in 0..output.len { output[i] = payload[i] }
+    return true
+}

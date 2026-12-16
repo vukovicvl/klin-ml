@@ -1,0 +1,319 @@
+import std.arena
+import std.io
+import gis.wire
+import gis.network
+import gis.gnn
+import ml.optim
+import ml.output
+
+fn number(n: i32) {
+    output.write(" ")
+    output.integer(n)
+}
+
+fn score(p: f32) {
+    output.write(" ")
+    output.decimal(f64(p))
+}
+
+// At most two continuations per incident neighbor, one per possible orientation.
+struct Choices { ends: [16]i32, votes: [16]i32, size: i32 }
+struct Estimate { peer: i32, confidence: f32, votes: i32, runner: f32 }
+
+fn add(options: *Choices, end: i32) {
+    if end < 0 { return }
+    for i in 0..options.size {
+        if options.ends[i] == end {
+            options.votes[i] += 1
+            return
+        }
+    }
+    options.ends[options.size] = end
+    options.votes[options.size] = 1
+    options.size += 1
+}
+
+fn predict(centers: *gnn.Centers, w: *gnn.Parameters, root: i32) -> Estimate {
+    g := centers.graph
+    choices: Choices
+    for j in 0..9 {
+        d := j-4
+        if d == 0 { continue }
+        near := gnn.neighbor(g,root,d)
+        if near < 0 or not gnn.splice(g.kind[near]) { continue }
+        peer := g.mate[near]
+        add(&choices,gnn.neighbor(g,peer,d))
+        add(&choices,gnn.neighbor(g,peer,0-d))
+    }
+    best := Estimate{peer:-1,confidence:0.0f32,votes:0,runner:0.0f32}
+    for i in 0..choices.size {
+        b := choices.ends[i]
+        if choices.votes[i] < 2 or (g.kind[b] != 0 and not gnn.splice(g.kind[b])) { continue }
+        h := gnn.observe(centers,root,b)
+        if not gnn.supported(&h) { continue }
+        value := 1.0f32-gnn.risk(w,&h)
+        if value > best.confidence {
+            best.runner = best.confidence
+            best.confidence = value
+            best.peer = b
+            best.votes = choices.votes[i]
+        } else if value > best.runner { best.runner = value }
+    }
+    if best.votes < 3 or best.confidence < 0.85f32 or best.confidence-best.runner < 0.15f32 {
+        best.peer = -1
+    }
+    return best
+}
+
+fn emit(centers: *gnn.Centers, w: *gnn.Parameters, root: i32, risk: f32) {
+    g := centers.graph
+    choice := predict(centers,w,root)
+    b := choice.peer
+    occupied := -1
+    if b >= 0 {
+        occupied = g.mate[b]
+        // A missing record requires an open peer and a reciprocal prediction.
+        if g.kind[root] == 0 {
+            if occupied >= 0 { b = -1 }
+            else {
+                reverse := predict(centers,w,b)
+                if reverse.peer != root { b = -1 }
+            }
+        }
+    }
+    output.write("E")
+    number(root)
+    number(g.mate[root])
+    score(risk)
+    number(b)
+    if b >= 0 {
+        number(occupied)
+        score(choice.confidence)
+        number(choice.votes)
+    }
+    output.write("\n")
+}
+
+struct Flow { first: i32, second: i32, a: i32, b: i32, count: i32 }
+
+fn flush(f: *Flow) {
+    if f.count == 0 { return }
+    output.write("F")
+    number(f.first)
+    number(f.second)
+    number(f.a)
+    number(f.b)
+    number(f.count)
+    output.write("\n")
+}
+
+// Each recorded join contributes once. Emit consecutive runs with equal section
+// and center pairs, even on large cables. Physical orientation is immaterial.
+fn flow(centers: *gnn.Centers, f: *Flow, a: i32, b: i32) {
+    g := centers.graph
+    left := g.section[a/2]
+    right := g.section[b/2]
+    first := gnn.remote(centers,a)
+    second := gnn.remote(centers,b)
+    if f.first != left or f.second != right or f.a != first or f.b != second {
+        flush(f)
+        f.first = left
+        f.second = right
+        f.a = first
+        f.b = second
+        f.count = 0
+    }
+    f.count += 1
+}
+
+fn scan(centers: *gnn.Centers, w: *gnn.Parameters, site: i32) {
+    g := centers.graph
+    wire.check(u64(site) < g.sites.len,"unknown site")
+    scored := 0
+    skipped := 0
+    branches := 0
+    loose := 0
+    f: Flow
+    for section in 0..i32(g.left.len) {
+        if g.left[section] != site and g.right[section] != site { continue }
+        side := 0
+        if g.right[section] == site { side = 1 }
+        for fiber in g.base[section]..g.base[section+1] {
+            end := 2*fiber+side
+            kind := g.kind[end]
+            if kind == 0 { loose += 1 }
+            if kind == 5 { branches += 1 }
+            if kind != 1 and kind != 2 and kind != 3 { continue }
+            peer := g.mate[end]
+            if kind != 1 and end > peer { continue }
+            flow(centers,&f,end,peer)
+            if kind != 1 { continue }
+            h := gnn.observe(centers,end,peer)
+            if not gnn.supported(&h) {
+                skipped += 1
+                continue
+            }
+            scored += 1
+            value := gnn.risk(w,&h)
+            if value >= 0.90f32 { emit(centers,w,end,value) }
+        }
+    }
+    flush(&f)
+    output.write("S")
+    number(scored)
+    number(skipped)
+    number(branches)
+    number(loose)
+    output.write("\n")
+}
+
+fn probes(centers: *gnn.Centers, w: *gnn.Parameters, r: *wire.Reader) {
+    g := centers.graph
+    count := wire.number(r)
+    wire.check(count > 0 and count <= 200000,"invalid probe count")
+    for i in 0..count {
+        site := wire.number(r)
+        section := wire.number(r)
+        fiber := wire.number(r)
+        root := network.terminal(g,r,site,section,fiber)
+        wire.check(g.kind[root] == 0 or gnn.splice(g.kind[root]),"only splice or open ends can be checked")
+        value := -1.0f32
+        if g.kind[root] != 0 {
+            h := gnn.observe(centers,root,g.mate[root])
+            if gnn.supported(&h) { value = gnn.risk(w,&h) }
+        }
+        emit(centers,w,root,value)
+    }
+    wire.finish(r)
+}
+
+// Training labels describe independently checked recorded joins. Never infer
+// that an unobserved end is a negative example. Sample both classes equally.
+fn train(memory: *arena.Arena, centers: *gnn.Centers, r: *wire.Reader, candidate: bool) {
+    g := centers.graph
+    n := wire.number(r)
+    wire.check(n > 0 and n <= 200000,"invalid training size")
+    rows := wire.array(memory,n*2,0)
+    seen := wire.array(memory,i32(g.kind.len),0)
+    counts: [2]i32
+    for i in 0..n {
+        end := wire.number(r)
+        label := wire.number(r)
+        wire.check(u64(end) < g.kind.len and gnn.splice(g.kind[end]) and label < 2,"invalid training edge")
+        wire.check(seen[end] == 0,"duplicate training edge")
+        seen[end] = 1
+        seen[g.mate[end]] = 1
+        h := gnn.observe(centers,end,g.mate[end])
+        if not gnn.supported(&h) { continue }
+        rows[label*n+counts[label]] = end
+        counts[label] += 1
+    }
+    wire.finish(r)
+    wire.check(counts[0] > 0 and counts[1] > 0,"need supported matches and mismatches")
+    weights: gnn.Parameters
+    steps := 800
+    rate := 0.006f32
+    if candidate {
+        wire.check(gnn.load(&weights,false),"invalid graph-v9.bin")
+        steps = 32
+        for i in 0..2 {
+            if counts[i] > steps*8 { steps = (counts[i]+7)/8 }
+        }
+        rate = 0.0004f32
+    } else { gnn.initialize(&weights) }
+    first: gnn.Parameters
+    second: gnn.Parameters
+    grad: gnn.Parameters
+    adam := optim.init(first.values[..],second.values[..])
+    seed := 90129u32
+    total := 0.0f32
+    for step in 0..steps {
+        for i in 0..16 {
+            label := i%2
+            index := i32(optim.next(&seed)%u32(counts[label]))
+            // Cover every confirmed example, including the larger class.
+            if candidate { index = (step*8+i/2)%counts[label] }
+            end := rows[n*label+index]
+            h := gnn.observe(centers,end,g.mate[end])
+            total += gnn.sample(&weights,&h,label,&grad)
+        }
+        optim.step(&adam,weights.values[..],grad.values[..],16,rate)
+    }
+    wire.check(gnn.save(&weights,candidate),"cannot save graph model")
+    output.write("T")
+    number(counts[0])
+    number(counts[1])
+    score(total/f32(16*steps))
+    output.write("\n")
+}
+
+// Each pair is the arrival and departure end of a recorded GIS path.
+// Exclude other fibers at the same site and check both orientations of a split.
+fn path_review(centers: *gnn.Centers, w: *gnn.Parameters, r: *wire.Reader) {
+    g := centers.graph
+    count := wire.number(r)
+    wire.check(count <= 1000000,"too many path joins")
+    scored := 0
+    skipped := 0
+    express := 0
+    patches := 0
+    splits := 0
+    for i in 0..count {
+        a := wire.number(r)
+        b := wire.number(r)
+        wire.check(u64(a) < g.kind.len and u64(b) < g.kind.len,"invalid path endpoint")
+        wire.check(g.mate[a] == b or g.mate[b] == a,"path join missing from inventory")
+        kind := g.kind[a]
+        if kind == 2 { express += 1 }
+        else if kind == 3 { patches += 1 }
+        else if kind == 4 or kind == 5 { splits += 1 }
+        else {
+            h := gnn.observe(centers,a,b)
+            if not gnn.supported(&h) {
+                skipped += 1
+                continue
+            }
+            scored += 1
+            value := gnn.risk(w,&h)
+            if value >= 0.90f32 { emit(centers,w,a,value) }
+        }
+    }
+    wire.finish(r)
+    output.write("S")
+    number(scored)
+    number(skipped)
+    number(express)
+    number(patches)
+    number(splits)
+    output.write("\n")
+}
+
+fn main() -> i32 {
+    memory := arena.Arena{}
+    defer arena.release(&memory)
+    text := io.read_all(&memory,0,67108864) else return 1
+    r := wire.Reader{text:text,offset:0,row:0,table:"header"}
+    g := network.read(&memory,&r)
+    keys: [4096]i32
+    values: [4096]i32
+    centers := gnn.Centers{graph:&g,keys:keys,values:values}
+    r.table = "graph"
+    r.row = 1
+    mode := wire.number(&r)
+    wire.check(mode <= 4,"invalid graph operation")
+    if mode == 2 or mode == 3 {
+        train(&memory,&centers,&r,mode == 3)
+        return 0
+    }
+    flag := wire.number(&r)
+    weights: gnn.Parameters
+    wire.check(flag <= 1 and gnn.load(&weights,flag == 1),"missing or invalid graph model")
+    if mode == 1 { probes(&centers,&weights,&r) }
+    else if mode == 4 { path_review(&centers,&weights,&r) }
+    else {
+        site := wire.number(&r)
+        wire.finish(&r)
+        scan(&centers,&weights,site)
+    }
+    return 0
+}
