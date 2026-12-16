@@ -3,7 +3,7 @@ module ml.tensor
 extern "c" fn expf(x: f32) -> f32
 extern "c" fn logf(x: f32) -> f32
 extern "c" fn sqrtf(x: f32) -> f32
-extern "c" fn tanhf(x: f32) -> f32
+extern "c" fn tanh(x: f64) -> f64
 extern "c" fn abort()
 
 // Internal dimension errors must be caught even in a release build.
@@ -96,7 +96,9 @@ pub fn cross_entropy(logits: []f32, target: i32) -> f32 {
 }
 
 pub fn activate(x: []f32) {
-    for i in 0..x.len { x[i] = tanhf(x[i]) }
+    // Different libm versions round tanhf differently. Compute in f64 and
+    // round once to f32 so seeded training reproduces the published weights.
+    for i in 0..x.len { x[i] = f32(tanh(f64(x[i]))) }
 }
 
 pub fn activate_backward(activated: []f32, gradient: []f32) {

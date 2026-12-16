@@ -24,6 +24,10 @@ fn math() {
     loss := tensor.cross_entropy(logits[..],1)
     tensor.require(near(loss,2000.693147f32) and tensor.argmax(logits[..]) == 0)
     tensor.require(logits[0] == 0.5f32 and logits[1] == 0.0f32 and logits[2] == 0.5f32)
+    // Direct tanhf on Ubuntu 24.04 misses the nearest f32 for these inputs.
+    values := [0.125f32,0.0f32,-0.375f32]
+    tensor.activate(values[..])
+    tensor.require(values[0] == 0.124352999f32 and values[1] == 0.0f32 and values[2] == -0.3583574f32)
     first: [2]f32
     second: [2]f32
     state := optim.init(first[..],second[..])
