@@ -1,357 +1,541 @@
-# Klin ML 1.2 · Global fiber recovery
+Klin ML 1.2 · Global Fiber Recovery
 
-**Technical preview** · [Built with Klin Lang](https://github.com/vukovicvl/klin-lang) · [Model card](MODEL_CARD.md) · [Contribute](CONTRIBUTING.md)
+Technical preview · Built with Klin Lang · Model card · Contribute
 
-[Recovery guide and measurements](RECOVERY.md) · [Interactive comparison](reports/allocation.html) · [GIS layer](reports/allocation.geojson) · [Example network](examples/allocation)
+Recovery guide and measurements · Interactive comparison · GIS layer · Example network
 
 A single trench failure can leave several services competing for one free fiber. Klin compares a shortest-first plan with a joint assignment across all affected services. The local Transformer recognizes requests in English and Serbian. Native Klin code traces the splices and selects paths. The simulation leaves the inventory unchanged.
 
-[Klin Lang](https://github.com/vukovicvl/klin-lang) powers model training and inference, GIS traversal and the assignment solver. Python handles the command line, GIS imports and reports. The trained weights are included.
+Klin Lang powers model training and inference, GIS traversal, and the assignment solver. Python handles the command line, GIS imports, and reports. The trained weights are included.
 
-## Join the project
+Join the Project
 
-We welcome fiber planners, GIS engineers and language contributors. Start with **one synthetic question**, a difficult splice case or a regression test. [Train a candidate locally](CONTRIBUTING.md#train-a-candidate-without-editing-code) with `make community-train`. Open a pull request with the examples and results. Keep personal checkpoints and private network records local.
+We welcome fiber planners, GIS engineers, and language contributors. Start with one synthetic question, a difficult splice case, or a regression test. Train a candidate locally with make community-train. Open a pull request with the examples and results. Keep personal checkpoints and private network records local.
 
-## Build and run
+Build and Run
 
-On Linux x86-64, install Git, GNU Make, a C11 compiler with libc and libm, and Python 3.10+ with SQLite. Benchmarks also use GNU time. Start in an empty parent directory. Clone the compiler into the sibling folder named `klin`.
+On Linux x86-64, install Git, GNU Make, a C11 compiler with libc and libm, and Python 3.10+ with SQLite. Benchmarks also use GNU time.
 
-```sh
+Start in an empty parent directory. Clone the compiler into the sibling folder named klin.
+
 git clone https://github.com/vukovicvl/klin-lang.git klin
 git clone https://github.com/vukovicvl/klin-ml.git
 cd klin-ml
 git -C ../klin checkout --detach "$(cat klin-compiler.rev)"
 sha256sum -c models/SHA256SUMS
-```
 
-Make builds the compiler if needed. If you already have the matching compiler and standard library elsewhere, use `make KLIN_ROOT=/path/to/klin recovery-demo`. From the `klin-ml` directory run the demo or start an interactive session.
+Make builds the compiler if needed. If you already have the matching compiler and standard library elsewhere, use make KLIN_ROOT=/path/to/klin recovery-demo.
 
-```sh
+From the klin-ml directory, run the demo or start an interactive session.
+
 make recovery-demo
 make ask SOURCE=examples/allocation
-```
 
 Try these requests. The example has three services on two transport cables with 864 and 576 fibers.
 
-```text
 Optimize recovery for trench TR01.
 /optimize TR01 --separate-trenches --require-margin
 /optimize TR01 + fiber:X1a:7
 /exit
-```
 
-On this synthetic network, the first service can use four paths and the second can use just one. The greedy plan proposes two backups. The global plan finds three, including the reverse splice from X1b#138 to X1a#7. Open the comparison HTML locally to see how the assignments and optical margins change when separate trenches are required.
+On this synthetic network, the first service can use four paths and the second can use just one. The greedy plan proposes two backups. The global plan finds three, including the reverse splice from X1b#138 to X1a#7.
 
-**Srpski.** Pokreni `make ask SOURCE=examples/allocation`, pa unesi `Optimizuj oporavak za TR01`. Komanda `/optimizuj TR01 --separate-trenches` zahteva odvojene rovove za rezervne trase. Dodaj `--require-margin` da isključiš trase bez poznate optičke margine.
+Open the comparison HTML locally to see how the assignments and optical margins change when separate trenches are required.
 
-## Klin ML 1.1 · Optical network planning
+Serbian language support. Run make ask SOURCE=examples/allocation, then enter Optimizuj oporavak za TR01 (Optimize recovery for TR01).
 
-[Planning guide and measurements](PLANS.md) · [Interactive four-center report](reports/trunk-plans.html) · [GIS layer](reports/compare-t1-tr01.geojson) · [Test questions](examples/language/plan-test.tsv)
+The command /optimizuj TR01 --separate-trenches requires backup routes to use separate trenches. Add --require-margin to exclude routes without a known optical margin.
 
-Compare outages, combine simultaneous failures and ask why a particular fiber was selected. Klin computes routes on the local inventory. The [new synthetic example](examples/trunk-plans) has four central offices and two main cables with 864 and 576 fibers. Five backup proposals can all depend on one trench. Open the HTML report locally to inspect the exact primary and backup fibers for each service.
+Klin ML 1.1 · Optical Network Planning
 
-```sh
+Planning guide and measurements · Interactive four-center report · GIS layer · Test questions
+
+Compare outages, combine simultaneous failures, and ask why a particular fiber was selected.
+
+Klin computes routes on the local inventory. The new synthetic example has four central offices and two main cables with 864 and 576 fibers.
+
+Five backup proposals can all depend on one trench. Open the HTML report locally to inspect the exact primary and backup fibers for each service.
+
 make plans-demo
 make ask
-```
+ 
 
 Try these requests on the default example.
 
-```text
 Compare outages on cable T1 and trench TR01.
 What happens if T1 and B1 fail together?
 Compare recovery for T1 with and without separate trenches.
 Why was section E1a rejected as a backup for TRUNK-A?
 /run How many free fibers are on B1b? | What is the optical budget for TRUNK-A?
 /exit
-```
+ 
 
-**Srpski.** Za mrežu sa četiri centrale pokreni `make ask SOURCE=examples/trunk-plans`. Uporedi prekide komandom `/uporedi K1 vs TR20 vs K1+R1`. Zatim probaj `/politika TR20` i `/zasto AD-1 R3a 48`. Simulacija ne menja mrežu i ne rezerviše vlakna.
+Serbian language support. For the four-central-office network, run:
 
-## Klin ML 1.0 · Fiber network assistant
+make ask SOURCE=examples/trunk-plans
 
-[Workflow guide and evaluation](WORKFLOWS.md) · [Example GIS layer](reports/workflow-t1.geojson) · [Test questions](examples/language/workflow-test.tsv)
+Compare outages using the command:
 
-Ask about a cable failure, plan backup paths and check the splices along those paths in one request. The Klin Transformer selects the operation, the GIS engine computes connectivity and the graph neural network flags suspicious records. All calculations run locally and leave the inventory unchanged.
+/uporedi K1 vs TR20 vs K1+R1
+ 
 
-```sh
+Then try:
+
+/politika TR20
+/zasto AD-1 R3a 48
+
+The simulation does not modify the network or reserve any fibers.
+
+Klin ML 1.0 · Fiber Network Assistant
+
+Workflow guide and evaluation · Example GIS layer · Test questions
+
+Ask about a cable failure, plan backup paths, and check the splices along those paths in one request.
+
+The Klin Transformer selects the operation, the GIS engine computes connectivity, and the graph neural network flags suspicious records.
+
+All calculations run locally and leave the inventory unchanged.
+
 make workflow-demo
 make ask
-```
 
 Try these questions on the synthetic inventory. The first two requests illustrate how the result changes when backups must use separate trenches.
 
-```text
 If cable T1 breaks, which services are affected and which independent backup paths are available?
 Can we reroute all affected services without sharing a trench if cable T1 fails?
 Check J1 for suspicious splices.
 /restore TR01
 /exit
-```
 
-**Srpski.** Probaj „Ako pukne kabl T1, koji korisnici ostaju bez veze i koje su rezervne trase?” ili komandu `/oporavak T1`. Za proveru spojeva koristi `/spojevi J1`.
+Serbian language support. Try asking:
 
-## Klin ML 0.9 · Splice review
+Ako pukne kabl T1, koji korisnici ostaju bez veze i koje su rezervne trase?
 
-[Splice review guide and measurements](GRAPH.md) · [Four-center example](examples/trunks) · [English and Serbian questions](CONTEXT.md)
+(If cable T1 breaks, which customers lose connectivity and what backup routes are available?)
 
-The 0.9 graph neural network reviews fiber splices, flags unusual records and proposes peers for individual ends. The 0.8 Transformer still handles language. Both models run locally. The graph model reads the recorded topology and leaves it unchanged.
+Alternatively, use the command:
 
-```sh
+/oporavak T1
+ 
+
+To inspect fiber splices, use:
+
+/spojevi J1
+Klin ML 0.9 · Splice Review
+
+Splice review guide and measurements · Four-center example · English and Serbian questions
+
+The 0.9 graph neural network reviews fiber splices, flags unusual records, and proposes peers for individual ends.
+
+The 0.8 Transformer still handles language. Both models run locally.
+
+The graph model reads the recorded topology and leaves it unchanged.
+
 make graph-demo
 make ask SOURCE=examples/trunks
-```
 
-Try these lines in the session. J20 has six sections on four cables. The example contains an intentional swap and a missing connection.
+Try these lines in the session.
 
-```text
+J20 has six sections on four cables. The example contains an intentional swap and a missing connection.
+
 Which cables enter closure J20?
 /splices J20
 /splices J20 K1b 500
 Trace fiber 500 from CA through K1a
-```
 
-The model proposes K2c#77. The trace still stops at J20 because the record is missing. Run `make graph-evaluate` for the synthetic comparison, `make graph-test` for the 0.9 tests and `make graph-benchmark` for CPU and memory measurements.
+The model proposes K2c#77. The trace still stops at J20 because the record is missing.
 
-**Srpski.** U razgovoru koristi `/spojevi J20` za pregled spojnice ili `/spojevi J20 K1b 500` za predlog konkretnog spoja. Predloge proveri prema terenskoj evidenciji.
+Run:
 
-## Klin ML 0.8 · Longer questions
+make graph-evaluate for the synthetic comparison.
+make graph-test for the 0.9 tests.
+make graph-benchmark for CPU and memory measurements.
 
-**[English guide and evaluation](CONTEXT.md)** · [Sample network](examples/resilience) · [Test questions](examples/language/context-test.tsv)
+Serbian language support. During an interactive session, use /spojevi J20 to inspect the splice closure or /spojevi J20 K1b 500 to request a specific splice suggestion.
 
-Ask about fiber capacity, outage impact, backup routes, individual strands, corridors, splice closures and optical budgets. The model runs locally. English is the primary language, with Serbian Latin and Cyrillic support.
+Verify all suggestions against field records.
+
+Klin ML 0.8 · Longer Questions
+
+English guide and evaluation · Sample network · Test questions
+
+Ask about fiber capacity, outage impact, backup routes, individual strands, corridors, splice closures, and optical budgets.
+
+The model runs locally. English is the primary language, with Serbian Latin and Cyrillic support.
 
 Use the default synthetic network to explore capacity and service impact.
 
-```sh
 make context-demo
 make ask
-```
 
-Enter one question per line. Use `/help` for commands and `/exit` to finish.
+Enter one question per line. Use /help for commands and /exit to finish.
 
-```text
 I need to know how many fibers are still free on section B1b according to our current records.
 What about E4b?
 Trace fiber 501 from CA through T1a
 And fibre 49?
 /graph J1
-```
 
 For a single query with structured output, run the following from the same directory.
 
-```sh
 python3 tools/assistant.py --json 'Which cables enter closure J1?'
 make context-evaluate
 make ndff-test
 make context-test
-```
 
-The 0.8 Transformer accepts up to 23 normalized words. It classified **77 of 80** short questions and **35 of 40** longer questions correctly. Both sets are synthetic. A [separate topology test](examples/ndff) checks three published route lengths on the UK National Dark Fibre Facility. Use `make ask-v7` for the [0.7 assistant](ENGLISH.md).
+The 0.8 Transformer accepts up to 23 normalized words.
 
-**Srpski.** Pokreni `make ask` i upiši pitanje latinicom ili ćirilicom. Za stalni odgovor na srpskom koristi `python3 tools/assistant.py --lang latn` ili `--lang cyrl`. Komande `/pregled`, `/ispravi` i `/potvrdi` su i dalje dostupne.
+It classified 77 of 80 short questions and 35 of 40 longer questions correctly.
 
-## Klin ML 0.6 · Razgovor o optičkoj mreži i potvrde operatera
+Both sets are synthetic.
 
-**[Uputstvo za razgovor, obuku i merenja](DIALOG.md)** · [Novi test](examples/language/dialog-test.tsv) · [Primer mreže](examples/resilience)
+A separate topology test checks three published route lengths on the UK National Dark Fibre Facility.
 
-Pokreni iz direktorijuma `klin-ml`. Model 0.6 je obučen i radi lokalno.
+Use make ask-v7 for the 0.7 assistant.
 
-```sh
+Serbian language support. Run make ask and enter a question using either Serbian Latin or Cyrillic script.
+
+To force responses in Serbian, use:
+
+python3 tools/assistant.py --lang latn
+
+or:
+
+python3 tools/assistant.py --lang cyrl
+
+The commands /pregled, /ispravi, and /potvrdi remain available.
+
+Klin ML 0.6 · Optical Network Dialogue and Operator Confirmations
+
+Dialogue, training, and benchmark guide · New test · Example network
+
+Run the following commands from the klin-ml directory.
+
+Model 0.6 has already been trained and runs locally.
+
 make dialog-demo
 make ask-v6
-```
 
-Unosi pitanja jedno po jedno. Probaj da promeniš samo broj vlakna ili deonicu.
+Enter questions one at a time. Try changing only the fiber number or network section.
 
-```text
 Prati vlakno 501 iz CA preko T1a
 А влакно 49?
 Koliko ima slobodnih vlakana na B1b?
 A na E4b?
 /reset
 /exit
-```
 
-Klin pamti poslednji uspešan upit u tekućoj sesiji. Komanda `/pregled` pokazuje šta bi ušlo u obuku. Posle provere, `/potvrdi` čuva formulaciju i oznaku namere u lokalnoj bazi. Komanda `make dialog-learn` obučava zaseban model iz potvrda. Za njegovo pokretanje koristi `make ask-v6-candidate`.
+The example questions mean:
 
-Skup za obuku ima 3.200 sintetičkih pitanja. Na 64 nove formulacije Transformer 0.6 je pogodio 52 namere, a 0.5 je pogodio 46. Pokreni `make dialog-evaluate` za poređenje i `make dialog-test` za proveru razgovora i ponovljive obuke.
+Trace fiber 501 from CA through T1a.
+And fiber 49?
+How many free fibers are available on B1b?
+What about E4b?
 
-## Klin ML 0.5 · Pitanja o optičkoj mreži
+Klin remembers the last successful query within the current session.
 
-**[Uputstvo, test i merenja](LANGUAGE.md)** · [Primeri pitanja](examples/language/test.tsv) · [Podaci probne mreže](examples/resilience)
+The /pregled command displays the information that would be included in training.
 
-Mali Transformer u Klinu prepoznaje sedam vrsta pitanja na srpskom i engleskom. Program povezuje oznake sa objektima u lokalnom GIS-u i računa odgovor iz evidencije. Podržava latinicu, ćirilicu i mešovite upite. Model je već obučen.
+After verification, /potvrdi saves the query wording and intent label in the local database.
 
-Iz direktorijuma `klin-ml` pokreni demonstraciju ili upiši svoje pitanje. Za izlaz iz razgovora koristi `/exit`.
+The command make dialog-learn trains a separate model using confirmed examples.
 
-```sh
+To run that model, use:
+
+make ask-v6-candidate
+
+The training dataset contains 3,200 synthetic questions.
+
+On 64 new question formulations:
+
+Transformer 0.6 correctly identified 52 intents.
+Transformer 0.5 correctly identified 46 intents.
+
+Run make dialog-evaluate to compare the models and make dialog-test to verify dialogue handling and reproducible training.
+
+Klin ML 0.5 · Optical Network Questions
+
+Guide, tests, and benchmarks · Example questions · Sample network data
+
+A small Transformer implemented in Klin recognizes seven types of questions in Serbian and English.
+
+The program maps recognized labels to objects in the local GIS and calculates answers using recorded network data.
+
+It supports Latin script, Cyrillic script, and mixed-language queries.
+
+The model is already trained.
+
+From the klin-ml directory, run the demonstration or enter your own question.
+
+Use /exit to end the interactive session.
+
 make lang-demo
 make ask-v5
-```
+ 
 
-Probaj „Koji kablovi ulaze u spojnicu J1?” ili „Колико је слободних влакана на B1b?”. Za pojedinačan upit i proveru modela možeš pokrenuti i sledeće komande.
+Try asking:
 
-```sh
+Koji kablovi ulaze u spojnicu J1?
+
+(Which cables enter splice closure J1?)
+
+Or:
+
+Колико је слободних влакана на B1b?
+
+(How many free fibers are available on B1b?)
+
+For a single query and model evaluation, you can also run:
+
 python3 tools/ask.py 'Prati vlakno 501 iz CA preko T1a' --json
 make lang-evaluate
 make lang-test
-```
 
-Na 32 nova sintetička pitanja klasifikator je pogodio 25 namera. Program je pokrenuo odgovarajući proračun za 25 od 28 podržanih pitanja. Podaci i parametri optičkog budžeta su probni. Pitanja ne menjaju mrežu i ne pokreću novu obuku.
+On 32 new synthetic questions, the classifier correctly identified 25 intents.
 
-## Klin ML 0.4 · Simulacija prekida i rezervne putanje
+The program executed the appropriate calculation for 25 of the 28 supported questions.
 
-**[Otvori interaktivni pregled 99 scenarija](reports/resilience.html)** · [Uputstvo i ograničenja](OPERATIONS.md) · [Primer tabele usluga](examples/resilience/services.csv)
+The network data and optical budget parameters are synthetic.
 
-Na probnoj mreži prekid kabla T1 pogađa dve usluge. Prekid rova TR01 pogađa četiri, jer kroz isti rov prolazi i kabl za dve grane razdelnika. Klin predlaže dve slobodne putanje preko J6. Za preostale dve usluge nema odgovarajuće rezerve u evidenciji.
+Questions do not modify the network or trigger additional training.
 
-Za HTML pregled je dovoljan pregledač. Za komande iz direktorijuma `klin-ml` potrebni su Linux x86-64, GNU Make, cc, standardna biblioteka Pythona 3.10+ i Klin u `../klin`.
+Klin ML 0.4 · Outage Simulation and Backup Routes
 
-```sh
+Open the interactive overview of 99 scenarios · Guide and limitations · Example service table
+
+In the synthetic network, a failure of cable T1 affects two services.
+
+A failure of trench TR01 affects four services because the same trench also carries a cable serving two splitter branches.
+
+Klin proposes two available backup paths through J6.
+
+For the remaining two services, no suitable backup routes are recorded in the inventory.
+
+A web browser is sufficient to view the HTML report.
+
+To execute commands from the klin-ml directory, the following are required:
+
+Linux x86-64
+GNU Make
+C compiler (cc)
+Python 3.10+ standard library
+Klin installed in ../klin
 make ops-demo
 python3 tools/ops.py examples/resilience restore trench:TR01 fiber:B1b:11
 python3 tools/ops.py examples/resilience backup TRUNK-A --json
 make ops-evaluate
-```
+ 
+Command	Description
+make ops-demo	Checks trench outages, backup availability, fiber occupancy, and confirmed findings. Writes two GeoJSON layers to build/.
+make ops-map	Rebuilds the interactive diagram of the synthetic network.
+make ops-train	Creates a 0.4 candidate from model 0.3 and replaces only models/splices-v4.bin.
+make ops-evaluate	Compares models using held-out confirmations and an older synthetic test.
+make ops-benchmark	Benchmarks the core engine on 1,152,000 section–fiber pairs using GNU /usr/bin/time.
+make ops-test	Tests simulation, capacities, and isolated training in debug and release modes.
 
-| Komanda | Rezultat |
-| --- | --- |
-| `make ops-demo` | Proverava prekid rova, rezervu, zauzeće vlakana i potvrđene nalaze. Upisuje dva GeoJSON sloja u `build/`. |
-| `make ops-map` | Ponovo gradi interaktivnu šemu probne mreže. |
-| `make ops-train` | Od modela 0.3 pravi kandidata 0.4 i zamenjuje samo `models/splices-v4.bin`. |
-| `make ops-evaluate` | Poredi modele na izdvojenim potvrdama i starijem sintetičkom testu. |
-| `make ops-benchmark` | Meri jezgro na 1.152.000 parova deonica–vlakno uz GNU `/usr/bin/time`. |
-| `make ops-test` | Proverava simulaciju, kapacitete i izdvojenu obuku u režimima debug i release. |
+Model 0.4 is a candidate for splice review.
 
-Model 0.4 je kandidat za pregled spojeva. Predlozi ne menjaju mrežu. Raspoloživost i nezavisnost putanje odnose se samo na evidentirana vlakna i zajedničke fizičke objekte. Za stariju mrežu i alate vidi sledeće odeljke.
+Its suggestions do not modify the network.
 
-## 0.3 · Transportna optička mreža
+Route availability and independence are determined only from recorded fibers and shared physical infrastructure.
 
-Klin prati vlakna između centrala, kroz spojnice sa više kablova, razdelnike i ODF. Proračun koristi evidentirane spojeve. Zaseban Transformer izdvaja sumnjive parove vlakana za pregled. Ove komande i dalje koriste model 0.3.
+For the earlier network and tools, see the following sections.
 
-**[Otvori lokalnu interaktivnu šemu](reports/transport.html)** · [Podaci i algoritmi](GIS.md) · [Primer za GIS](reports/branches.geojson)
+Klin ML 0.3 · Transport Fiber-Optic Network
 
-## Pokretanje
+Klin traces fibers between central offices through multi-cable splice closures, splitters, and optical distribution frames (ODFs).
 
-Potrebni su Linux x86-64, GNU Make, cc, libc, libm i Klin sa standardnom bibliotekom. Podrazumevana putanja je `../klin`. Za drugu lokaciju možeš koristiti `make KLIN_ROOT=/putanja/do/klin gis-demo`. Ako izvršni fajl `klinc` nedostaje, Make ga gradi iz izvornog koda Klina.
+Calculations use recorded splice connections.
 
-Komande se pokreću iz direktorijuma `klin-ml`. Za GIS adapter i testove koristi se Python 3.10+ sa standardnom bibliotekom. Svi modeli su obučeni. Za prikaz gotove HTML šeme dovoljan je pregledač.
+A separate Transformer identifies suspicious fiber pairs for review.
 
-```sh
+These commands continue to use model 0.3.
+
+Open the local interactive network diagram · Data and algorithms · GIS example
+
+Getting Started
+
+The following components are required:
+
+Linux x86-64
+GNU Make
+C compiler (cc)
+libc and libm
+Klin with its standard library
+
+The default Klin path is ../klin.
+
+To specify another location, use:
+
+make KLIN_ROOT=/path/to/klin gis-demo
+
+If the klinc executable is missing, Make builds it from the Klin source code.
+
+Commands must be executed from the klin-ml directory.
+
+The GIS adapter and tests require Python 3.10+ with its standard library.
+
+All models are already trained.
+
+A web browser is sufficient to view the generated HTML network diagram.
+
 make gis-demo
 python3 tools/gis.py examples/transport corridors CA CB
 python3 tools/gis.py examples/transport trace CC T2a 49
 make gis-review
-```
 
-Na probnoj mreži svih 672 putanje između CA i CB prolaze kroz spojnicu J1. Grupisanje po deonicama otkriva pet različitih trasa. Za prikaz grananja otvori `reports/transport.html` i izaberi **Razdelnik 1 ∶ 2**. Šema koristi lokalne rezultate Klina za sintetičku mrežu.
+In the synthetic network, all 672 paths between CA and CB pass through splice closure J1.
 
-| Komanda | Rezultat |
-| --- | --- |
-| `make gis` | Gradi jezgro i dva programa za ML 0.3. |
-| `make gis-demo` | Prikazuje pregled mreže, spojnicu J1, grupe putanja i primere. Upisuje `build/branches.geojson`. |
-| `make gis-map` | Ponovo gradi šemu primera u `reports/transport.html`. |
-| `make gis-review` | Prikazuje ML upozorenja na običnim spojevima u J1. |
-| `make gis-train` | Obučava novi model i zamenjuje samo `models/splices-v3.bin`. |
-| `make gis-evaluate` | Meri propuštene zamene i lažna upozorenja na sintetičkim primerima. |
-| `make gis-test` | Proverava mrežu, formate, oba režima rada i obuku u privremenom direktorijumu. |
-| `make gis-benchmark` | Meri rad jezgra u Klinu na dva dugačka lanca. Potreban je GNU `/usr/bin/time`. |
-| `make test` | Proverava svih dvanaest verzija i čuva postojeće modele. |
+Grouping paths by network sections reveals five distinct routes.
 
-## 0.2 · Trasa kroz dve do osam spojnica
+To explore branching, open:
 
-```sh
+reports/transport.html
+
+Select Splitter 1:2.
+
+The diagram uses local Klin results for the synthetic network.
+
+Command	Description
+make gis	Builds the core engine and two ML 0.3 programs.
+make gis-demo	Displays the network overview, splice closure J1, route groups, and examples. Writes build/branches.geojson.
+make gis-map	Rebuilds the example diagram in reports/transport.html.
+make gis-review	Displays ML warnings for ordinary splice connections in J1.
+make gis-train	Trains a new model and replaces only models/splices-v3.bin.
+make gis-evaluate	Measures missed swaps and false warnings on synthetic examples.
+make gis-test	Tests the network, data formats, both execution modes, and training in a temporary directory.
+make gis-benchmark	Benchmarks the Klin core engine on two long chains. Requires GNU /usr/bin/time.
+make test	Tests all twelve versions while preserving existing models.
+Klin ML 0.2 · Routing Through Two to Eight Splice Closures
 make routes-demo
 printf '1 31845672 53278146\n' | ./build/trace
-```
 
-Prvi broj je ulazno vlakno. Svaka naredna grupa od osam znakova opisuje jednu spojnicu. Pozicija znaka označava ulaz, a znak označava izlaz.
+The first number represents the input fiber.
 
-| Korak | Zapis | Čitanje | Rezultat |
-| --- | --- | --- | --- |
-| Prva spojnica | `31845672` | Na poziciji 1 je broj 3 | 1 → 3 |
-| Druga spojnica | `53278146` | Na poziciji 3 je broj 2 | 3 → 2 |
+Each subsequent group of eight characters describes one splice closure.
 
-```text
+The character position identifies the input, while the character value identifies the output.
+
+Step	Record	Interpretation	Result
+First splice closure	31845672	Position 1 contains the number 3	1 → 3
+Second splice closure	53278146	Position 3 contains the number 2	3 → 2
 model=1 -> 3 -> 2
 verified=yes status=connected output=2
-```
 
-Za vlakno bez nastavka unesi `-` na odgovarajuću poziciju. Sledeći upit završava se na drugoj spojnici.
+For a fiber without a continuation, enter - at the corresponding position.
 
-```sh
+The following query terminates at the second splice closure.
+
 printf '1 31845672 53-78146\n' | ./build/trace
-```
-
-```text
 model=1 -> 3 -> -
 verified=yes status=open splice=2
-```
 
-Program nezavisno prati i unete veze. Oznaka `verified=yes` potvrđuje samo slaganje sa unosom. Tačnost podataka na terenu mora se proveriti zasebno.
+The program also independently traces the entered connections.
 
-| Komanda | Šta radi |
-| --- | --- |
-| `make routes-demo` | Pokreće tri primera sa modelom iz `models/routes-v2.bin`. |
-| `make routes-evaluate` | Ocenjuje celu putanju na 3.072 izdvojena upita. |
-| `make routes-train` | Obučava od početka i zamenjuje samo težine 0.2 ako validacija dostigne 95%. |
-| `make routes-test` | Proverava gradijente, topologiju, CLI i obuku 0.2 u privremenom direktorijumu. |
-| `make routes-benchmark` | Meri trajanje obuke, broj putanja u sekundi i najveći RSS koristeći GNU `/usr/bin/time`. |
-| `make test` | Proverava svih dvanaest verzija bez izmene sačuvanih modela. |
+The verified=yes indicator confirms only that the model output matches the provided input.
 
-[Način obuke, ograničenja i merenja za 0.2](ROUTES.md)
+The accuracy of field records must be verified separately.
 
-## 0.1 · Pronalaženje porta jednog vlakna
+Command	Description
+make routes-demo	Runs three examples using the model stored in models/routes-v2.bin.
+make routes-evaluate	Evaluates complete routes on 3,072 held-out queries.
+make routes-train	Trains from scratch and replaces only the 0.2 model weights if validation accuracy reaches 95%.
+make routes-test	Tests gradients, topology, CLI functionality, and 0.2 training in a temporary directory.
+make routes-benchmark	Measures training time, routes per second, and peak RSS using GNU /usr/bin/time.
+make test	Tests all twelve versions without modifying saved models.
+Training Method, Limitations, and Measurements for Model 0.2
+Klin ML 0.1 · Finding the Port of an Individual Fiber
 
-Obučene težine su u `models/ports-v1.bin` i ostaju odvojene od težina modela za trase.
+The trained weights are stored in models/ports-v1.bin and remain separate from the routing model weights.
 
-```sh
 make demo
 printf 'A 3 B 1 C 4 D 2 izlaz C\n' | ./build/predict
 make evaluate
-```
 
-Prvi upit traži port vlakna B i očekuje `port=1`. Drugi traži port vlakna C i očekuje `port=4`. Vrednost `softmax` je verovatnoća koju model dodeljuje izabranom tokenu. Nije kalibrisana za terenske odluke.
+The first query requests the port associated with fiber B and expects port=1.
 
-Unesi četiri para redom A, B, C, D. Svakom vlaknu dodeli različit broj od 1 do 8. Na kraju dodaj reč `port` ili `izlaz` i slovo traženog vlakna. Program čita jedan upit sa standardnog ulaza do kraja toka. Ne unosi odgovor.
+The second requests the port associated with fiber C and expects port=4.
 
-| Komanda | Šta radi |
-| --- | --- |
-| `make` | Kompajlira programe za obuku, predikciju i testiranje modela. |
-| `make ports-test` | Proverava matematičke operacije u režimima debug i release, zatim obučava i testira model u izdvojenom direktorijumu. |
-| `make train` | Pokreće novu obuku i po uspešnom čuvanju zamenjuje `models/ports-v1.bin`. |
-| `make evaluate` | Učitava sačuvane težine i ocenjuje odgovore na test skupu. |
-| `make benchmark` | Meri obuku i ocenjivanje privremene kopije modela. Zahteva GNU `/usr/bin/time`. |
-| `make clean` | Uklanja `build/` i čuva model. |
+The softmax value represents the probability assigned by the model to the selected token.
 
-### Kako učimo model 0.1
+It is not calibrated for operational decisions in the field.
 
-- [ml](ml/) sadrži operacije sa matricama, RMSNorm, tanh, stabilni softmax, unakrsnu entropiju, kauzalnu pažnju i Adam sa ograničenjem norme gradijenta.
-- [transformer/model.kln](transformer/model.kln) definiše dva bloka sa po dve glave pažnje, širinu 16, unutrašnji sloj širine 32 i kontekst od 12 tokena. Model ima 4.880 parametara tipa `f32`. I reprezentacije tokena i pozicija se uče.
-- [ports/data.kln](ports/data.kln) deli sintetičke podatke, gradi primere i proverava upit. Rečnik sadrži 8 brojeva, 4 oznake vlakana, 2 reči za pitanje i 2 granična tokena.
-- [ports/task.kln](ports/task.kln) računa gubitak za sledeći token na svih 12 pozicija. Tačan odgovor ima težinu 1, preostalih 11 pozicija zajedno 0,25. Pri ocenjivanju model dobija samo 11 ulaznih tokena zaključno sa pitanjem. Odgovor bira među svih 16 tokena.
-- [train.kln](train.kln) izvršava 600 Adam koraka sa po 8 primera uzorkovanih sa vraćanjem. Stopa učenja je 0,003 prvih 500 koraka i 0,001 preostalih 100. Početna stanja generatora su 20261214 za parametre i 91671 za primere.
-- [ports/checkpoint.kln](ports/checkpoint.kln) čuva 19.520 bajtova težina u formatu little-endian sa zaglavljem verzije i kontrolnom sumom FNV-1a. Fajl je namenjen predikciji. Stanje optimizatora se ne čuva.
+Enter four pairs in the order A, B, C, D.
 
-### Podela podataka
+Assign each fiber a different number from 1 to 8.
 
-Postoji 70 skupova od po četiri različita porta. Svaki daje 24 rasporeda na vlakna. Svih 24 rasporeda jednog skupa pripadaju istoj podeli. Za svaki raspored postoje četiri pitanja i dva načina da se postave.
+At the end, add the word port or izlaz, followed by the letter of the requested fiber.
 
-| Skup | Grupe portova | Rasporedi | Mogući upiti |
-| --- | ---: | ---: | ---: |
-| Obuka | 54 | 1.296 | 10.368 |
-| Validacija | 8 | 192 | 1.536 |
-| Test | 8 | 192 | 1.536 |
+The program reads one query from standard input until the end of the input stream.
 
-Obuka koristi 4.800 nasumično izabranih primera. Validacija i test prolaze kroz sve svoje upite. Za svaki port broj tačnih odgovora je jednak. Nasumično biranje jednog od osam brojeva u proseku daje 12,5% tačnosti, a izbor jednog od četiri navedena broja 25%. Direktno čitanje vrednosti uz zadato slovo rešava ovaj strogo definisani zadatak sa 100% tačnosti.
+Do not enter the answer.
 
-### Šta pokazuje ovaj eksperiment
+Command	Description
+make	Compiles the model training, prediction, and testing programs.
+make ports-test	Tests mathematical operations in debug and release modes, then trains and tests the model in an isolated directory.
+make train	Starts a new training run and replaces models/ports-v1.bin after successful saving.
+make evaluate	Loads saved weights and evaluates predictions on the test dataset.
+make benchmark	Measures training and evaluation performance using a temporary model copy. Requires GNU /usr/bin/time.
+make clean	Removes build/ while preserving the model.
+How We Train Model 0.1
 
-[Rezultati i metod merenja](RESULTS.md) pokazuju da implementacija uči da pronađe traženu vrednost u novim kombinacijama. Redosled vlakana i format pitanja ostaju isti. Model još ne obrađuje slobodan tekst, GIS geometrije ili stvarne topologije mreže. Predikcije ne pokreću automatsku obuku.
+ml contains matrix operations, RMSNorm, tanh, stable softmax, cross-entropy, causal attention, and Adam with gradient norm clipping.
 
-Za vrednovanje na stvarnim podacima treba koristiti anonimizovanu GIS topologiju. Za rad sa stvarnim podacima treba odvojiti cele trase ili lokacije za test. Ispravke koje potvrdi stručnjak mogu da uđu u narednu verziju skupa za obuku. Svaku novu verziju modela treba uporediti sa prethodnom na istim izdvojenim primerima.
+transformer/model.kln defines two Transformer blocks, each with two attention heads, a model width of 16, a feed-forward layer width of 32, and a context length of 12 tokens. The model has 4,880 f32 parameters. Both token embeddings and positional embeddings are learned.
 
-## License
+ports/data.kln splits synthetic data, generates examples, and validates queries. The vocabulary contains 8 numbers, 4 fiber labels, 2 query words, and 2 boundary tokens.
 
-See [licensing and attribution](LICENSING.md) for code, models, examples and documentation.
+ports/task.kln calculates next-token loss across all 12 positions. The correct answer has a weight of 1, while the remaining 11 positions have a combined weight of 0.25. During evaluation, the model receives only 11 input tokens, ending with the question. It selects the answer from all 16 tokens.
+
+train.kln performs 600 Adam steps, each using 8 examples sampled with replacement. The learning rate is 0.003 for the first 500 steps and 0.001 for the remaining 100 steps. The initial random seeds are 20261214 for parameters and 91671 for examples.
+
+ports/checkpoint.kln stores 19,520 bytes of model weights in little-endian format, including a version header and an FNV-1a checksum. The file is intended for inference. Optimizer state is not saved.
+
+Dataset Split
+
+There are 70 sets, each containing four distinct ports.
+
+Each set produces 24 assignments to fibers.
+
+All 24 assignments from the same set belong to the same dataset split.
+
+For each assignment, there are four questions and two ways to formulate each question.
+
+Dataset	Port Groups	Assignments	Possible Queries
+Training	54	1,296	10,368
+Validation	8	192	1,536
+Test	8	192	1,536
+
+Training uses 4,800 randomly selected examples.
+
+Validation and testing evaluate all queries in their respective datasets.
+
+The number of correct answers is balanced across all ports.
+
+Randomly selecting one of eight numbers produces an average accuracy of 12.5%.
+
+Selecting one of the four listed numbers produces an average accuracy of 25%.
+
+Directly reading the value associated with the specified letter solves this strictly defined task with 100% accuracy.
+
+What This Experiment Demonstrates
+
+The results and evaluation methodology show that the implementation learns to retrieve the requested value from previously unseen combinations.
+
+The fiber order and question format remain unchanged.
+
+The model does not yet process unrestricted natural language, GIS geometries, or real network topologies.
+
+Predictions do not trigger automatic training.
+
+Evaluation using real-world data should rely on anonymized GIS topology.
+
+When working with real data, entire routes or locations should be held out for testing.
+
+Corrections confirmed by a domain expert can be incorporated into the next version of the training dataset.
+
+Each new model version should be compared with its predecessor using the same held-out examples.
+
+License
+
+See licensing and attribution for code, models, examples, and documentation.
